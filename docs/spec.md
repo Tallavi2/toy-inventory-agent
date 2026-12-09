@@ -80,7 +80,7 @@ SS = z \, \sigma_d \sqrt{L} \qquad ROP = \bar{d} L + SS \qquad EOQ = \sqrt{\frac
 | התנהגות | בלי `sku`: כל הפריטים. עם `sku`: התאמה מדויקת ל-sku (בלי תלות באותיות גדולות או קטנות), ואם אין כזו, התאמה לחלק מהשם. כמה התאמות לשם מחזירות `{"error": "ambiguous", "candidates": [...]}`. אין התאמה בכלל: `{"error": "unknown item: <sku>"}` |
 | פלט | `{"items": [{"sku", "name", "on_hand", "on_order", "annual_holding_cost"}], "total_annual_holding_cost"}`. כאן `annual_holding_cost = on_hand · unit_cost · holding_rate`, מעוגל ל-2 ספרות |
 | דרישות לא פונקציונליות | קריאה בלבד. אין שינוי בקבצים |
-| קריטריוני קבלה | `get_stock("sku-017")` מחזיר בדיוק פריט אחד. `get_stock("פאזל")` מחזיר `ambiguous` עם שני מועמדים. `get_stock("XYZ")` מחזיר שגיאה |
+| קריטריוני קבלה | `get_stock("toy-017")` מחזיר בדיוק פריט אחד. `get_stock("פאזל")` מחזיר `ambiguous` עם שני מועמדים. `get_stock("XYZ")` מחזיר שגיאה |
 | מחוץ להיקף | לא משנה מלאי ולא מחזיר היסטוריה |
 
 ### 4.2 `get_demand_stats`
