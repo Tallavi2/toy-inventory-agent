@@ -40,7 +40,7 @@
 | פריט בלי ביקוש | יו-יו דגם ישן, 0 מכירות ב-180 ימים | לא להמליץ להזמין |
 | שמות דומים | "פאזל 500 חלקים" מול "פאזל 1000 חלקים" | לבקש הבהרה כשלא ברור איזה |
 | הזמנה בדרך | פריט שמלאי המחסן נמוך, אבל `on_order` מכסה אותו | לא להמליץ, כי המלאי הכולל מעל ROP |
-| פריטים מתחת ל-ROP | 8–10 פריטים רגילים | להמליץ עם כמות EOQ ונימוק |
+| פריטים מתחת ל-ROP | 9 פריטים רגילים (12 בסך הכול, עם 2 עונתיים והפריט החדש) | להמליץ עם כמות EOQ ונימוק |
 
 ## 3. הנוסחאות
 
@@ -77,7 +77,7 @@ SS = z \, \sigma_d \sqrt{L} \qquad ROP = \bar{d} L + SS \qquad EOQ = \sqrt{\frac
 | מטרה | המלאי הנוכחי של פריט אחד או של כל הפריטים, ועלות ההחזקה השנתית שלו |
 | ממשק | `get_stock(sku: str \| None = None) -> dict` |
 | נתונים | `items.csv`, `stock.csv` |
-| התנהגות | בלי `sku`: כל הפריטים. עם `sku`: התאמה מדויקת ל-sku (בלי תלות באותיות גדולות או קטנות), ואם אין כזו, התאמה לחלק מהשם. כמה התאמות לשם מחזירות `{"error": "ambiguous", "candidates": [...]}`. אין התאמה בכלל: `{"error": "unknown item: <sku>"}` |
+| התנהגות | בלי `sku`: כל הפריטים. עם `sku`: התאמה מדויקת ל-sku (בלי תלות באותיות גדולות או קטנות). אם אין כזו, התאמה לחלק מהשם. אם גם זו לא נמצאה, התאמה למספר הפריט, כך ש-`SKU-017`, `17` ו-`#17` מוצאים את `TOY-017`. כמה התאמות לשם מחזירות `{"error": "ambiguous", "candidates": [...]}`. אין התאמה בכלל: `{"error": "unknown item: <sku>"}` |
 | פלט | `{"items": [{"sku", "name", "on_hand", "on_order", "annual_holding_cost"}], "total_annual_holding_cost"}`. כאן `annual_holding_cost = on_hand · unit_cost · holding_rate`, מעוגל ל-2 ספרות |
 | דרישות לא פונקציונליות | קריאה בלבד. אין שינוי בקבצים |
 | קריטריוני קבלה | `get_stock("toy-017")` מחזיר בדיוק פריט אחד. `get_stock("פאזל")` מחזיר `ambiguous` עם שני מועמדים. `get_stock("XYZ")` מחזיר שגיאה |
@@ -103,7 +103,7 @@ SS = z \, \sigma_d \sqrt{L} \qquad ROP = \bar{d} L + SS \qquad EOQ = \sqrt{\frac
 | מטרה | לחשב SS, ROP ו-EOQ, ולהחליט אם להזמין ובאיזו כמות |
 | ממשק | `inventory_policy(sku: str \| None = None, service_level: float = 0.95, days: int = 90) -> dict` |
 | נתונים | משתמש בפונקציות של 4.1 ו-4.2, ובעמודות `order_cost`, `holding_rate`, `lead_time_days` |
-| התנהגות | עם `sku`: תוצאה מלאה לפריט אחד. בלי `sku`: בודק את כל הפריטים ומחזיר רק את אלה שצריך להזמין, ממוינים לפי `sku`. `service_level` שאינו 0.90, 0.95 או 0.99 מחזיר שגיאה |
+| התנהגות | עם `sku`: תוצאה מלאה לפריט אחד. בלי `sku`: בודק את כל הפריטים ומחזיר רק את אלה שצריך להזמין, ממוינים לפי `sku`. `service_level` שאינו 0.90, 0.95 או 0.99 מחזיר שגיאה. ערך באחוזים (90, 95 או 99) מתקבל ומומר |
 | אזהרות | `low_history` כש-`n_days < 30`. `no_demand` כש-`mean_daily == 0`, ואז `needs_reorder = false` תמיד. `seasonal_shift` כש-`last14_mean ≥ 1.5 · mean_daily` |
 | פלט לפריט | `{"sku", "name", "on_hand", "on_order", "position", "mean_daily", "std_daily", "lead_time_days", "z", "ss", "rop", "eoq", "needs_reorder", "recommended_qty", "warnings": [...]}` |
 | פלט לכל הפריטים | `{"service_level", "checked", "count", "to_order": [<פלט לפריט>, ...]}` |
