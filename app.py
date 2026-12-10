@@ -23,12 +23,15 @@ from src.ui import (
     history_for_agent,
     kpi_html,
     kpis,
+    sidebar_title_html,
     tables_from_trace,
+    tip_html,
 )
 
 log = logging.getLogger("app")
+AVATARS = {"user": ":material/person:", "assistant": ":material/smart_toy:"}
 
-st.set_page_config(page_title="סוכן מלאי למחסן צעצועים", page_icon="🧸", layout="wide")
+st.set_page_config(page_title="סוכן מלאי למחסן צעצועים", page_icon="🤖", layout="wide")
 st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 
@@ -48,7 +51,7 @@ if "messages" not in st.session_state:
 
 # ---------- sidebar (requirement 6: model choice is a setting, not code) ----------
 with st.sidebar:
-    st.header("הגדרות")
+    st.markdown(sidebar_title_html("הגדרות"), unsafe_allow_html=True)
     models = config.model_choices()
     model = st.selectbox("מודל", models) if models else None
     level = st.radio("רמת שירות", [0.90, 0.95, 0.99], index=1, horizontal=True,
@@ -56,6 +59,7 @@ with st.sidebar:
     if st.button("🔄 שיחה חדשה", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
+    st.markdown(tip_html(), unsafe_allow_html=True)
     st.divider()
     st.caption("האפליקציה רצה בשכבה חינמית: אחרי זמן בלי שימוש היא \"נרדמת\", "
                "והטעינה הראשונה יכולה לקחת עשרות שניות. זו לא תקלה.")
@@ -106,7 +110,7 @@ def render_pending(i: int, j: int, action: dict) -> None:
 
 
 def render_message(i: int, m: dict) -> None:
-    with st.chat_message(m["role"]):
+    with st.chat_message(m["role"], avatar=AVATARS[m["role"]]):
         st.markdown(m["content"])
         if m["role"] != "assistant":
             return
@@ -136,9 +140,10 @@ prompt = st.chat_input("כתבו שאלה בעברית...", disabled=not ready) 
 if prompt:
     history = history_for_agent(st.session_state.messages)
     st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(prompt)
-    with st.chat_message("assistant"), st.spinner("הסוכן עובד... (בודק נתונים ומחשב)"):  # requirement 7
+    with st.chat_message("assistant", avatar=AVATARS["assistant"]), \
+            st.spinner("הסוכן עובד... (בודק נתונים ומחשב)"):  # requirement 7
         try:
             out = run_agent(prompt, client, model, history=history,
                             system_extra=f"The service level chosen in the app is {level}. "
