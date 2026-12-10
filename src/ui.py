@@ -58,6 +58,8 @@ THEME_CSS = """
   [data-testid="stHeader"] { background: transparent; }
   code, pre, [data-testid="stJson"] { direction: ltr; text-align: left; font-family: ui-monospace, monospace; }
   [data-testid="stDataFrame"] { direction: rtl; }
+  /* charts lay out their own axes; right-to-left text direction clips the axis labels */
+  [data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"] { direction: ltr; }
 
   /* sidebar: a white panel fading into a soft blue wash at the bottom */
   [data-testid="stSidebar"] { background: linear-gradient(180deg, #FFFFFF 55%, #EAF0FF 100%);
@@ -79,6 +81,7 @@ THEME_CSS = """
              background: linear-gradient(100deg, #E9F0FF 0%, #E6F6FF 55%, #DDF1FF 100%); }
   .ai-hero::after { content: ""; position: absolute; left: -60px; top: -40px; width: 260px; height: 220px;
                     border-radius: 50%; background: radial-gradient(circle, #CFE6FF 0%, transparent 70%); }
+  .ai-hero h1, .ai-hero p { position: relative; z-index: 1; }  /* above the soft glow */
   .ai-hero h1 { margin: 0 0 6px; padding: 0; font-size: 2.4rem; font-weight: 700; line-height: 1.15;
                 color: var(--ink); text-align: right; }
   .ai-hero p { margin: 0; font-size: 1.05rem; color: var(--muted); max-width: 46em; }
@@ -108,6 +111,13 @@ THEME_CSS = """
   [data-testid="stMainBlockContainer"] .stButton button p { white-space: normal; overflow: visible;
                                                            text-overflow: clip; line-height: 1.25; }
   [data-testid="stMainBlockContainer"] .stButton button:hover:enabled { border-color: var(--blue); color: var(--blue); }
+  /* view switch (chat / to order today): two pill tabs, the selected one filled blue */
+  [data-testid="stButtonGroup"] { margin: 0 0 6px; }
+  [data-testid="stButtonGroup"] button { border-radius: 999px !important; border: 1px solid var(--line) !important;
+      background: #fff; color: var(--ink); font-weight: 600; padding: 8px 20px; margin-left: 8px; min-height: 42px; }
+  [data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--blue) !important; color: #fff !important;
+      border-color: var(--blue) !important; box-shadow: 0 4px 12px rgba(47, 107, 255, .25); }
+  [data-testid="stButtonGroup"] button[aria-checked="true"] * { color: #fff !important; }
   .stButton button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
   /* chat */
@@ -209,6 +219,31 @@ def kpi_html(cards: list[dict]) -> str:
 
 def warnings_text(codes: list[str]) -> str:
     return "; ".join(WARNING_LABELS.get(c, c) for c in codes) or "—"
+
+
+WARNING_REASONS = {  # longer than WARNING_LABELS: the reorder table has room for a short explanation
+    "low_history": "היסטוריה קצרה, פחות אמין",
+    "seasonal_shift": "קפיצה עונתית בביקוש",
+    "no_demand": "אין ביקוש",
+}
+
+
+def reorder_table(policy: dict) -> pd.DataFrame:
+    """The "to order today" table: one selected row per item that inventory_policy() says to reorder.
+
+    "נימוק" is short, for the screen: the numbers are already in the columns next to it. "נימוק מלא" repeats
+    them, and goes into the purchase draft, which is read without the table.
+    """
+    rows = []
+    for r in policy.get("to_order", []):
+        notes = [WARNING_REASONS.get(w, w) for w in r["warnings"]]
+        short = ". ".join(["הגיע לנקודת ההזמנה", *notes])
+        full = f"מלאי + בהזמנה: {r['position']}, נקודת הזמנה: {r['rop']:g}" + "".join(f". {n}" for n in notes)
+        rows.append({"לבחירה": True, 'מק"ט': r["sku"], "שם": r["name"], "מלאי": r["on_hand"],
+                     "בהזמנה": r["on_order"], "נקודת הזמנה (ROP)": r["rop"],
+                     "כמות להזמנה": int(r["recommended_qty"]), "נימוק": short, "נימוק מלא": full})
+    return pd.DataFrame(rows, columns=["לבחירה", 'מק"ט', "שם", "מלאי", "בהזמנה", "נקודת הזמנה (ROP)",
+                                       "כמות להזמנה", "נימוק", "נימוק מלא"])
 
 
 def _table(rows: list[dict], columns: dict[str, str]) -> pd.DataFrame:
