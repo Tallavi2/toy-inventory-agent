@@ -87,13 +87,13 @@ THEME_CSS = """
                                .ai-hero h1 { font-size: 1.8rem; } }
 
   /* KPI cards */
-  .ai-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 20px; }
+  .ai-cards { container-type: inline-size; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 20px; }
   .ai-card { position: relative; overflow: hidden; border-radius: 20px; padding: 16px 20px 18px;
              border: 4px solid #fff; box-shadow: 0 6px 18px rgba(31, 45, 110, .08); }
   .ai-card::after { content: ""; position: absolute; left: -30px; bottom: -46px; width: 140px; height: 90px;
                     border-radius: 50%; background: currentColor; opacity: .07; }
   .ai-card svg { width: 34px; height: 34px; display: block; margin: 0 0 6px auto; }
-  .ai-card .num { font-size: 2.4rem; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .ai-card .num { font-size: clamp(1.4rem, 3.6cqi, 2.4rem); font-weight: 700; line-height: 1.1; white-space: nowrap; }
   .ai-card .lbl { font-size: 1.08rem; font-weight: 700; color: var(--ink); margin-top: 2px; }
   .ai-card .sub { font-size: .85rem; color: var(--muted); }
   /* after the base rules, so they win */
@@ -103,7 +103,10 @@ THEME_CSS = """
 
   /* sample questions: white pills */
   [data-testid="stMainBlockContainer"] .stButton button { border-radius: 999px; border: 1px solid var(--line);
-      background: #fff; color: var(--ink); font-weight: 500; box-shadow: 0 2px 8px rgba(31, 45, 110, .06); }
+      background: #fff; color: var(--ink); font-weight: 500; box-shadow: 0 2px 8px rgba(31, 45, 110, .06);
+      height: auto; min-height: 44px; padding: 6px 14px; }
+  [data-testid="stMainBlockContainer"] .stButton button p { white-space: normal; overflow: visible;
+                                                           text-overflow: clip; line-height: 1.25; }
   [data-testid="stMainBlockContainer"] .stButton button:hover:enabled { border-color: var(--blue); color: var(--blue); }
   .stButton button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 

@@ -71,7 +71,9 @@ st.markdown(kpi_html(kpis(inventory_policy(service_level=level), get_stock())), 
 
 client = config.make_client()
 ready = client is not None and model is not None
-if not ready:
+if config.key_problem():
+    st.warning(config.key_problem())
+elif not ready:
     st.warning("החיבור למודל לא מוגדר. צריך להגדיר את BASE_URL, את LLM_API_KEY ואת MODELS "
                "(בקובץ ‎.env‎ כשמריצים מקומית, או ב-Secrets של האתר).")
 
