@@ -37,8 +37,10 @@ def _load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 def _resolve(items: pd.DataFrame, query: Any) -> dict:
-    """Find one item by exact sku (case-insensitive), else by part of its name.
+    """Find one item: exact sku (case-insensitive), then sku number, then part of its name.
 
+    The sku number comes before the name because a bare "12" means TOY-012, even though
+    "12" also appears in the name "פלסטלינה 12 צבעים".
     Returns {"row": <Series>} or an error dict.
     """
     if not isinstance(query, str) or not query.strip():
@@ -47,17 +49,17 @@ def _resolve(items: pd.DataFrame, query: Any) -> dict:
     exact = items[items["sku"].str.upper() == q.upper()]
     if len(exact) == 1:
         return {"row": exact.iloc[0]}
+    m = SKU_NUMBER.match(q)  # "SKU-017", "toy 17", "#17", "17" -> the item whose sku number is 17
+    if m:
+        by_number = items[items["sku"].str.replace(r"\D", "", regex=True).astype(int) == int(m.group(1))]
+        if len(by_number) == 1:
+            return {"row": by_number.iloc[0]}
     by_name = items[items["name"].str.contains(q, case=False, regex=False)]
     if len(by_name) == 1:
         return {"row": by_name.iloc[0]}
     if len(by_name) > 1:
         return {"error": "ambiguous",
                 "candidates": [{"sku": r.sku, "name": r.name} for r in by_name.itertuples()]}
-    m = SKU_NUMBER.match(q)  # "SKU-017", "toy 17", "#17", "17" -> the item whose sku number is 17
-    if m:
-        by_number = items[items["sku"].str.replace(r"\D", "", regex=True).astype(int) == int(m.group(1))]
-        if len(by_number) == 1:
-            return {"row": by_number.iloc[0]}
     return {"error": f"unknown item: {q}. Call get_stock() with no sku to list all items."}
 
 

@@ -34,6 +34,12 @@ def test_stock_by_sku_number_written_differently():
     assert get_stock("SKU-7")["items"][0]["sku"] == "T-07"
 
 
+def test_stock_bare_number_matches_sku_number_before_name():
+    # "5" appears in the name "פאזל 500 חלקים" (T-01), but a bare number means sku T-05.
+    # Found in review of PR #2 (get_stock("12") returned "פלסטלינה 12 צבעים" instead of TOY-012).
+    assert get_stock("5")["items"][0]["sku"] == "T-05"
+
+
 def test_stock_ambiguous_name_lists_candidates():
     out = get_stock("פאזל")
     assert out["error"] == "ambiguous"
