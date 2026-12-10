@@ -1,0 +1,32 @@
+{
+  "about": "עובדות לטבלת הבחירה (eval/selection.py). משקלים נקבעו לפני הציונים. כל עובדה מאתר הספק עם תאריך הבדיקה.",
+  "checked_at": "2026-12-10",
+  "members": 2,
+  "weights": {"cost": 0.3, "integration": 0.3, "tool_calling": 0.4},
+  "candidates": [
+    {
+      "model": "openai/gpt-oss-120b",
+      "provider": "Groq",
+      "privacy": {
+        "pass": true,
+        "evidence": "נתונים סינתטיים בלבד. console.groq.com/docs/your-data (נבדק 10.12.2026): כברירת מחדל Groq לא שומר נתוני בקשות."
+      },
+      "n_day": 1000,
+      "n_day_source": "console.groq.com/settings/limits, צילום מסך 10.12.2026 09:59. דווח על ירידה ל-100 ביום מ-14.12.2026, לבדוק שוב.",
+      "integration": "config_only",
+      "integration_evidence": "BASE_URL ו-MODEL בלבד (src/config.py), בלי שינוי קוד."
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "provider": "Groq",
+      "privacy": {
+        "pass": true,
+        "evidence": "נתונים סינתטיים בלבד. console.groq.com/docs/your-data (נבדק 10.12.2026): כברירת מחדל Groq לא שומר נתוני בקשות."
+      },
+      "n_day": 1000,
+      "n_day_source": "console.groq.com/settings/limits, צילום מסך 10.12.2026 09:59. דווח על ירידה ל-100 ביום מ-14.12.2026, לבדוק שוב.",
+      "integration": "config_only",
+      "integration_evidence": "BASE_URL ו-MODEL בלבד (src/config.py), בלי שינוי קוד."
+    }
+  ]
+}
