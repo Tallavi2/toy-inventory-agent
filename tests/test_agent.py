@@ -61,6 +61,14 @@ def test_history_is_sent_between_system_prompt_and_new_question():
     assert roles == ["system", "user", "assistant", "user"]
 
 
+def test_tokens_are_summed_over_all_requests():
+    fake = FakeClient([fake_reply(calls=[("c1", "get_stock", '{"sku": "T-01"}')], prompt_tokens=100),
+                       fake_reply("x", prompt_tokens=250)])
+    out = run_agent("q", fake, M)
+    # fake_reply always adds 5 completion tokens
+    assert out["tokens"] == {"prompt": 350, "completion": 10, "max_prompt": 250}
+
+
 # ---------- errors come back as observations, never as exceptions ----------
 
 def test_unknown_tool_is_an_error_result():
