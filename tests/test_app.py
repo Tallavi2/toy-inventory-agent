@@ -66,9 +66,19 @@ def test_sample_question_runs_the_agent_and_shows_answer_table_and_steps(with_cl
     assert at.chat_message[0].markdown[0].value == SAMPLE_QUESTIONS[LABELS[0]]  # the full question is sent
     assert at.chat_message[1].markdown[0].value == "צריך להזמין 3 פריטים."
     assert len(at.dataframe) == 1 and list(at.dataframe[0].value['מק"ט']) == ["T-01", "T-02", "T-05"]
-    assert "צעדי הסוכן" in at.expander[0].label and "model-a" in at.expander[0].label
+    assert "איך הסוכן הגיע לתשובה" in at.expander[0].label and "model-a" in at.expander[0].label
     # the service level from the sidebar reaches the model
     assert "0.95" in fake.sent[0]["messages"][0]["content"]
+
+
+def test_top_blocks_show_todays_numbers_and_follow_the_service_level(with_client):
+    with_client([])
+    at = run_app()
+    html = " ".join(m.value for m in at.markdown)
+    assert "פריטים להזמנה היום" in html and ">3<" in html  # fixture: T-01, T-02, T-05
+    assert "1,600 ₪" in html and ">301<" in html            # holding cost; 121 + 86 + 94 units
+    at.sidebar.radio[0].set_value(0.99).run()
+    assert ">4<" in " ".join(m.value for m in at.markdown)  # at 99% the doll T-03 joins
 
 
 def test_second_question_sends_the_history(with_client):

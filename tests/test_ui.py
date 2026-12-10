@@ -1,7 +1,7 @@
 """Tests for the display helpers (src/ui.py). Real tools on the fixture; no Streamlit, no API."""
 
 from src.tools import get_stock, inventory_policy
-from src.ui import history_for_agent, tables_from_trace, warnings_text
+from src.ui import history_for_agent, kpis, tables_from_trace, warnings_text
 
 
 def step(tool, result):
@@ -42,3 +42,9 @@ def test_unknown_warning_code_is_shown_as_is():
 def test_history_keeps_only_role_and_content():
     msgs = [{"role": "user", "content": "q"}, {"role": "assistant", "content": "a", "trace": [1], "pending": []}]
     assert history_for_agent(msgs) == [{"role": "user", "content": "q"}, {"role": "assistant", "content": "a"}]
+
+
+def test_kpis_from_the_tools():
+    cards = kpis(inventory_policy(), get_stock())
+    assert [c["num"] for c in cards] == ["3", "1", "301", "1,600 ₪"]  # T-05 has the only warning
+    assert "95%" in cards[0]["sub"]

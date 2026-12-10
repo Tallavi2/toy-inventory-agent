@@ -14,12 +14,22 @@ from streamlit.errors import StreamlitSecretNotFoundError
 
 from src import config
 from src.agent import execute_approved, run_agent
-from src.ui import RTL_CSS, SAMPLE_QUESTIONS, TOOL_LABELS, history_for_agent, tables_from_trace
+from src.tools import get_stock, inventory_policy
+from src.ui import (
+    SAMPLE_QUESTIONS,
+    THEME_CSS,
+    TOOL_LABELS,
+    hero_html,
+    history_for_agent,
+    kpi_html,
+    kpis,
+    tables_from_trace,
+)
 
 log = logging.getLogger("app")
 
 st.set_page_config(page_title="סוכן מלאי למחסן צעצועים", page_icon="🧸", layout="wide")
-st.markdown(RTL_CSS, unsafe_allow_html=True)
+st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 
 def load_secrets_into_env() -> None:
@@ -51,10 +61,9 @@ with st.sidebar:
                "והטעינה הראשונה יכולה לקחת עשרות שניות. זו לא תקלה.")
     st.caption('"היום" בנתונים הוא 15.11.2026. הנתונים סינתטיים.')
 
-# ---------- header ----------
-st.title("🧸 סוכן מלאי למחסן צעצועים")
-st.write("שאלו מה צריך להזמין, כמה יש במלאי, או למה פריט מסוים צריך הזמנה. "
-         "כל מספר בתשובה מגיע מחישוב בכלים, וכל צעד של הסוכן גלוי מתחת לתשובה.")
+# ---------- header: hero and today's numbers (straight from the tools, no model, no quota) ----------
+st.markdown(hero_html(), unsafe_allow_html=True)
+st.markdown(kpi_html(kpis(inventory_policy(service_level=level), get_stock())), unsafe_allow_html=True)
 
 client = config.make_client()
 ready = client is not None and model is not None
@@ -107,8 +116,10 @@ def render_message(i: int, m: dict) -> None:
         trace = m.get("trace", [])
         if trace:  # requirement 3: every step is visible
             meta = m.get("meta", {})
-            label = (f"🔧 צעדי הסוכן: {len(trace)} קריאות לכלים · {meta.get('requests', '?')} בקשות למודל · "
-                     f"{meta.get('tokens', '?')} טוקנים · {meta.get('model', '')}")
+            tokens = meta.get("tokens")
+            label = (f"🔧 איך הסוכן הגיע לתשובה ({len(trace)} קריאות לכלים, {meta.get('requests', '?')} בקשות "
+                     f"למודל, {tokens:,} טוקנים, {meta.get('model', '')})" if isinstance(tokens, int) else
+                     f"🔧 איך הסוכן הגיע לתשובה ({len(trace)} קריאות לכלים)")
             with st.expander(label):
                 for t in trace:
                     st.markdown(f"**צעד {t['step']}: {TOOL_LABELS.get(t['tool'], t['tool'])}** (`{t['tool']}`)")
