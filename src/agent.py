@@ -78,7 +78,7 @@ def run_agent(question: str, client: Any, model: str, history: list[dict] | None
               write_tools: set[str] | None = None) -> dict:
     """Answer one question. history = earlier turns as [{"role": "user"|"assistant", "content": str}].
 
-    Returns {"answer", "steps", "requests", "trace", "pending_actions", "error"}.
+    Returns {"answer", "steps", "requests", "tokens", "trace", "pending_actions", "error"}.
     error is None, "rate_limit", "provider_error" or "max_steps".
     """
     from openai import APIConnectionError, APIStatusError, OpenAIError, RateLimitError
@@ -91,7 +91,7 @@ def run_agent(question: str, client: Any, model: str, history: list[dict] | None
     messages += list(history or [])
     messages.append({"role": "user", "content": question})
     out: dict[str, Any] = {"answer": "", "steps": 0, "requests": 0, "trace": [], "pending_actions": [],
-                           "error": None}
+                           "error": None, "tokens": {"prompt": 0, "completion": 0, "max_prompt": 0}}
 
     for step in range(1, max_steps + 1):
         out["steps"] = step
@@ -105,6 +105,11 @@ def run_agent(question: str, client: Any, model: str, history: list[dict] | None
         except (APIConnectionError, APIStatusError, OpenAIError):
             out.update(answer=PROVIDER_ERROR_MSG, error="provider_error")
             return out
+
+        if resp.usage:  # tokens count against the provider's per-minute and per-day limits
+            out["tokens"]["prompt"] += resp.usage.prompt_tokens
+            out["tokens"]["completion"] += resp.usage.completion_tokens
+            out["tokens"]["max_prompt"] = max(out["tokens"]["max_prompt"], resp.usage.prompt_tokens)
 
         msg = resp.choices[0].message
         if not msg.tool_calls:
