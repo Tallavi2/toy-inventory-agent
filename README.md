@@ -31,6 +31,7 @@ python -m eval.model_check --models openai/gpt-oss-120b,qwen/qwen3.8-27b   # ב�
 python -m eval.evaluate check                                              # בדיקת קובץ השאלות מול הנתונים
 python -m eval.evaluate run --models openai/gpt-oss-120b,qwen/qwen3.8-27b --tag full --limit-requests 90
 python -m eval.evaluate summary --tag full                                 # k/n ווילסון, לכל מודל ולכל סוג
+python -m eval.selection --from eval/results/summary_full.json             # טבלת הבחירה (סינון וציון משוקלל)
 streamlit run app.py
 ```
 
