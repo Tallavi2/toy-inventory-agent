@@ -126,15 +126,25 @@ SS = z \, \sigma_d \sqrt{L} \qquad ROP = \bar{d} L + SS \qquad EOQ = \sqrt{\frac
 
 ## 5. לולאת הסוכן
 
-הלולאה מבוססת על `run_agent2` ממחברת HM_05, עם התוספות הבאות.
+הלולאה היא `run_agent(question, client, model, history=None)` ב-`src/agent.py`. היא מבוססת על `run_agent2` ממחברת HM_05, עם התוספות הבאות.
 
-1. **הקלט:** הודעת `system`, ההיסטוריה של השיחה והשאלה החדשה. בכל בקשה נשלחים `tools=TOOLS`.
-2. **בחירת הכלי:** לפי `FUNCTIONS[call.function.name]`. כלי לא מוכר מחזיר `{"error": "unknown tool"}`. JSON שבור או ארגומנט חסר מחזירים `{"error": "bad arguments"}`.
+1. **הקלט:** הודעת `system` (`SYSTEM_PROMPT`), ההיסטוריה של השיחה כרשימת `{"role", "content"}` של המשתמש והעוזר, והשאלה החדשה. בכל בקשה נשלחים `tools=TOOL_SCHEMAS` ו-`temperature=0`.
+2. **בחירת הכלי:** לפי `FUNCTIONS[call.function.name]`.
+   - כלי לא מוכר מחזיר `{"error": "unknown tool"}`.
+   - JSON שבור, ארגומנט חסר או ארגומנט מיותר מחזירים `{"error": "bad arguments"}`.
 3. **שגיאה חוזרת כתצפית:** השגיאה נכנסת לשיחה כהודעת `tool`, והמודל מתקן בסיבוב הבא.
-4. **כלי כתיבה:** בקשה ל-`draft_purchase_request` לא מורצת. היא נשמרת כ-`pending_action`, והמודל מקבל `{"status": "awaiting_user_approval"}`.
-5. **עצירה:** תשובה בלי `tool_calls` היא התשובה הסופית. אחרי `max_steps = 6` הלולאה עוצרת עם הודעה ברורה.
-6. **הפלט:** `{"answer", "steps", "requests", "trace", "pending_actions"}`. `trace` הוא רשימה של `(tool, arguments, result)`, והממשק מציג אותה באזור נפתח. `requests` הוא מונה הבקשות לספק, וממנו מחושב התקציב r.
-7. **שגיאות ספק:** שגיאת 429 ושגיאת רשת נתפסות ומוחזרות כהודעה מובנת, בלי traceback.
+4. **כלי כתיבה:** כלי שמופיע ב-`WRITE_TOOLS` (כרגע `draft_purchase_request`) לא מורץ.
+   - הבקשה נשמרת ב-`pending_actions`, והמודל מקבל `{"status": "awaiting_user_approval"}`.
+   - אחרי לחיצה על "אשר" בממשק, הממשק קורא ל-`execute_approved(action)`.
+5. **תוצאה ארוכה:** רשימה בתוצאה של כלי שארוכה מ-`MAX_ROWS = 50` נחתכת, ומתווספים לה `"truncated": true` ו-`"total_rows"`.
+6. **עצירה:** תשובה בלי `tool_calls` היא התשובה הסופית. אחרי `max_steps = 6` בקשות הלולאה עוצרת עם הודעה ברורה.
+7. **שגיאות ספק:** הלולאה לא מחזירה traceback, אלא הודעה ברורה בעברית ושדה `error`.
+   - 429 מחזירה `error = "rate_limit"`.
+   - שגיאת רשת או שגיאת ספק אחרת מחזירות `"provider_error"`.
+8. **הפלט:** `{"answer", "steps", "requests", "trace", "pending_actions", "error"}`.
+   - `trace` הוא רשימה של `{"step", "tool", "arguments", "result"}`. הממשק מציג אותה באזור נפתח.
+   - `requests` הוא מונה הבקשות לספק. ממנו מחושב r לתקציב `n · r`.
+9. **הגדרות:** `src/config.py` קורא `BASE_URL`, `LLM_API_KEY` ו-`MODEL` (או `MODELS`, רשימה מופרדת בפסיקים למודלים שמשווים) מהסביבה בלבד. החלפת מודל היא שינוי בהגדרה, לא בקוד.
 
 ## 6. הנחיות למודל (טיוטה ל-system prompt)
 
