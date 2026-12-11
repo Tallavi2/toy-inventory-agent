@@ -1,15 +1,17 @@
-"""The agent's read-only tools (docs/spec.md, section 4.1-4.3).
+"""The agent's tools (docs/spec.md, section 4.1-4.4).
 
 Every tool returns a JSON-serialisable dict. Bad input returns {"error": "..."}; tools never raise.
 All arithmetic (demand stats, SS, ROP, EOQ, holding cost) happens here, not in the model.
-The write tool draft_purchase_request (spec 4.4) is added in its own PR.
+get_stock, get_demand_stats and inventory_policy only read. draft_purchase_request writes a row,
+so it is listed in WRITE_TOOLS and the agent loop runs it only after the user approves (spec 5.4).
 """
 
 from __future__ import annotations
 
+import csv
 import math
 import re
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -193,13 +195,73 @@ def inventory_policy(sku: str | None = None, service_level: float = 0.95, days: 
     return {"service_level": s, "checked": len(results), "count": len(to_order), "to_order": to_order}
 
 
+# ---------- the write tool ----------
+
+PURCHASE_FILE = "purchase_requests.csv"
+PURCHASE_COLUMNS = ["request_id", "created_at", "sku", "qty", "reason", "status"]
+
+
+def _parse_qty(qty: Any) -> int | dict:
+    """A whole number of units, at least 1. True/False and text are not quantities."""
+    if isinstance(qty, float) and qty.is_integer():
+        qty = int(qty)
+    if isinstance(qty, bool) or not isinstance(qty, int) or qty < 1:
+        return {"error": "qty must be a whole number of at least 1"}
+    return qty
+
+
+def _next_request_id(path: Path) -> str:
+    """PR-0001 for the first draft, then one more than the highest id already in the file."""
+    if not path.exists():
+        return "PR-0001"
+    with path.open(encoding="utf-8", newline="") as f:
+        numbers = [int(row["request_id"].removeprefix("PR-")) for row in csv.DictReader(f)]
+    return f"PR-{max(numbers, default=0) + 1:04d}"
+
+
+def draft_purchase_request(sku: str, qty: int, reason: str) -> dict:
+    """Write one draft purchase request to purchase_requests.csv (spec 4.4).
+
+    All inputs are checked first; on any error nothing is written.
+    """
+    q = _parse_qty(qty)
+    if isinstance(q, dict):
+        return q
+    if not isinstance(reason, str) or not reason.strip():
+        return {"error": "reason must be a non-empty string"}
+    items, _, _ = _load()
+    found = _resolve(items, sku)
+    if "error" in found:
+        return found
+    official_sku = str(found["row"]["sku"])
+
+    path = DATA_DIR / PURCHASE_FILE
+    try:
+        request_id = _next_request_id(path)
+        is_new = not path.exists()
+        with path.open("a", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            if is_new:
+                writer.writerow(PURCHASE_COLUMNS)
+            created_at = datetime.now(UTC).astimezone().isoformat(timespec="seconds")  # local time with offset
+            writer.writerow([request_id, created_at, official_sku, q, reason.strip(), "draft"])
+    except (OSError, ValueError, KeyError) as e:
+        return {"error": f"could not write the draft: {e}"}
+    return {"request_id": request_id, "sku": official_sku, "qty": q, "status": "draft"}
+
+
 # ---------- what the model sees ----------
 
 FUNCTIONS = {
     "get_stock": get_stock,
     "get_demand_stats": get_demand_stats,
     "inventory_policy": inventory_policy,
+    "draft_purchase_request": draft_purchase_request,
 }
+
+# Tools that change files. The agent loop does not run these; it returns a pending action
+# and the UI runs it only after the user clicks "approve" (spec 4.4 and 5.4).
+WRITE_TOOLS = {"draft_purchase_request"}
 
 TOOL_SCHEMAS = [
     {"type": "function", "function": {
@@ -227,4 +289,13 @@ TOOL_SCHEMAS = [
                               "description": "Target service level. Default 0.95"},
             "days": {"type": "integer", "description": "Demand window in days, 7-180. Default 90"}},
             "required": []}}},
+    {"type": "function", "function": {
+        "name": "draft_purchase_request",
+        "description": ("Propose a draft purchase request for one item. It is NOT created when you call it: "
+                        "the user must approve it in the app first. Use the quantity from inventory_policy."),
+        "parameters": {"type": "object", "properties": {
+            "sku": {"type": "string", "description": "Item SKU like 'TOY-017', or part of the item name"},
+            "qty": {"type": "integer", "minimum": 1, "description": "Units to order, a whole number of at least 1"},
+            "reason": {"type": "string", "description": "Short reason, e.g. 'below ROP, EOQ 121'"}},
+            "required": ["sku", "qty", "reason"]}}},
 ]
