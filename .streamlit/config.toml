@@ -1,0 +1,7 @@
+# Theme colours for the app (radio buttons, focus rings, links). Layout and cards are styled in src/ui.py.
+[theme]
+base = "light"
+primaryColor = "#2F6BFF"
+backgroundColor = "#F4F7FE"
+secondaryBackgroundColor = "#EEF2FC"
+textColor = "#1D2445"

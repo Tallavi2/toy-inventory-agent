@@ -75,8 +75,9 @@ def _call_tool(name: str, raw_args: str, functions: dict[str, Callable]) -> tupl
 def run_agent(question: str, client: Any, model: str, history: list[dict] | None = None,
               max_steps: int = MAX_STEPS, temperature: float = 0.0,
               functions: dict[str, Callable] | None = None, tool_schemas: list[dict] | None = None,
-              write_tools: set[str] | None = None) -> dict:
+              write_tools: set[str] | None = None, system_extra: str = "") -> dict:
     """Answer one question. history = earlier turns as [{"role": "user"|"assistant", "content": str}].
+    system_extra = one more line for the system prompt (e.g. the service level chosen in the app).
 
     Returns {"answer", "steps", "requests", "tokens", "trace", "pending_actions", "error"}.
     error is None, "rate_limit", "provider_error" or "max_steps".
@@ -87,7 +88,8 @@ def run_agent(question: str, client: Any, model: str, history: list[dict] | None
     tool_schemas = TOOL_SCHEMAS if tool_schemas is None else tool_schemas
     write_tools = WRITE_TOOLS if write_tools is None else write_tools
 
-    messages: list[Any] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    system = SYSTEM_PROMPT + (f"\n{system_extra}" if system_extra else "")
+    messages: list[Any] = [{"role": "system", "content": system}]
     messages += list(history or [])
     messages.append({"role": "user", "content": question})
     out: dict[str, Any] = {"answer": "", "steps": 0, "requests": 0, "trace": [], "pending_actions": [],

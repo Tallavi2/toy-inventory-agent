@@ -69,6 +69,13 @@ def test_tokens_are_summed_over_all_requests():
     assert out["tokens"] == {"prompt": 350, "completion": 10, "max_prompt": 250}
 
 
+def test_system_extra_is_appended_to_the_system_prompt():
+    fake = FakeClient([fake_reply("ok")])
+    run_agent("q", fake, M, system_extra="The user chose service level 0.99.")
+    system = field(fake.sent[0]["messages"][0], "content")
+    assert system.startswith(SYSTEM_PROMPT) and system.endswith("The user chose service level 0.99.")
+
+
 # ---------- errors come back as observations, never as exceptions ----------
 
 def test_unknown_tool_is_an_error_result():
