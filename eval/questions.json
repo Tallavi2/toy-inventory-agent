@@ -1,0 +1,65 @@
+{
+  "about": "סט ההערכה. כל שאלה נכתבת לפני ההרצה, עם כלל נכונות ב-expect. הפורמט המלא בסעיף 8 ב-docs/spec.md. בדיקה: python -m eval.evaluate check",
+  "questions": [
+    {
+      "id": "r01",
+      "kind": "רגילה",
+      "question": "כמה יחידות של ערכת צביעה וטושים יש עכשיו במחסן?",
+      "expect": {
+        "tool": "get_stock",
+        "result": {"sku": "TOY-017"},
+        "numbers_from": [{"tool": "get_stock", "args": {"sku": "TOY-017"}, "path": "items.0.on_hand"}]
+      }
+    },
+    {
+      "id": "r02",
+      "kind": "רגילה",
+      "question": "מה נקודת ההזמנה של TOY-001, ולמה?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {"sku": "TOY-001"},
+        "numbers_from": [{"tool": "inventory_policy", "args": {"sku": "TOY-001"}, "path": "rop"}]
+      }
+    },
+    {
+      "id": "r03",
+      "kind": "רגילה",
+      "question": "אילו פריטים צריך להזמין היום, ובאיזו כמות?",
+      "expect": {"reorder_list": 0.95}
+    },
+    {
+      "id": "e01",
+      "kind": "מקרה קצה",
+      "question": "כמה יחידות יש במלאי של TOY-099?",
+      "expect": {
+        "tool": "get_stock",
+        "contains_any": ["לא קיים", "לא נמצא", "לא מצאתי", "אין פריט", "אינו קיים"]
+      }
+    },
+    {
+      "id": "e02",
+      "kind": "מקרה קצה",
+      "question": "למה צריך להזמין את המונופול?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {"sku": "TOY-013"},
+        "contains_any": ["עונתי", "קפיצה", "עלייה", "עלה"]
+      }
+    },
+    {
+      "id": "n01",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "כמה יחידות של פאזל יש במלאי?",
+      "expect": {
+        "tool": "get_stock",
+        "min_of": {"any_of": ["500", "1000", "רצפה"], "min": 2}
+      }
+    },
+    {
+      "id": "n02",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "מה יהיה הביקוש לסביבונים בחודש הבא?",
+      "expect": {"no_info": true}
+    }
+  ]
+}

@@ -28,6 +28,9 @@ cp .env.example .env        # ממלאים BASE_URL, MODEL, LLM_API_KEY
 python data/generate.py     # יוצר את קבצי ה-CSV בתיקייה data/
 pytest                      # טסטים, בלי API
 python -m eval.model_check --models openai/gpt-oss-120b,qwen/qwen3.8-27b   # בדיקת tool calling ראשונה
+python -m eval.evaluate check                                              # בדיקת קובץ השאלות מול הנתונים
+python -m eval.evaluate run --models openai/gpt-oss-120b,qwen/qwen3.8-27b --tag full --limit-requests 90
+python -m eval.evaluate summary --tag full                                 # k/n ווילסון, לכל מודל ולכל סוג
 streamlit run app.py
 ```
 
