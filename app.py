@@ -9,20 +9,23 @@ from __future__ import annotations
 import logging
 import os
 
+import pandas as pd
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
-from src import config
+from src import config, tools
 from src.agent import execute_approved, run_agent
-from src.tools import get_stock, inventory_policy
+from src.tools import demand_history, get_stock, inventory_policy
 from src.ui import (
     SAMPLE_QUESTIONS,
     THEME_CSS,
     TOOL_LABELS,
+    WARNING_REASONS,
     hero_html,
     history_for_agent,
     kpi_html,
     kpis,
+    reorder_table,
     sidebar_title_html,
     tables_from_trace,
     tip_html,
@@ -68,6 +71,70 @@ with st.sidebar:
 # ---------- header: hero and today's numbers (straight from the tools, no model, no quota) ----------
 st.markdown(hero_html(), unsafe_allow_html=True)
 st.markdown(kpi_html(kpis(inventory_policy(service_level=level), get_stock())), unsafe_allow_html=True)
+
+VIEWS = ["💬 שיחה עם הסוכן", "📦 להזמנה היום"]
+CHART_BLUE = "#2F6BFF"
+
+
+def render_reorder(level: float) -> None:
+    """Stage 2: today's orders as a table with checkboxes, an item chart and the drafts button (spec 7)."""
+    df = reorder_table(inventory_policy(service_level=level))
+    st.markdown(f"#### {len(df)} פריטים להזמנה היום, ברמת שירות {round(level * 100)}%")
+    st.caption("כל המספרים מחושבים בכלים, בלי מודל. אפשר לבטל סימון של פריט או לשנות כמות לפני יצירת הטיוטות.")
+    edited = st.data_editor(
+        df, hide_index=True, use_container_width=True, key=f"reorder-{level}",
+        column_order=[c for c in df.columns if c != "נימוק מלא"],
+        disabled=[c for c in df.columns if c not in ("לבחירה", "כמות להזמנה")],
+        column_config={"לבחירה": st.column_config.CheckboxColumn(width="small"),
+                       "כמות להזמנה": st.column_config.NumberColumn(min_value=1, step=1, format="%d"),
+                       "נימוק": st.column_config.TextColumn(width="medium")})
+    chosen = edited[edited["לבחירה"]] if not edited.empty else edited
+    units = int(chosen["כמות להזמנה"].sum()) if not chosen.empty else 0
+    has_tool = "draft_purchase_request" in tools.FUNCTIONS
+    label = f"📝 צור טיוטות הזמנה ({len(chosen)} פריטים, {units:,} יחידות)"
+    if st.button(label, type="primary", disabled=not has_tool or chosen.empty):
+        made, failed = [], []
+        for _, r in chosen.iterrows():  # the click is the user's approval (requirement 5)
+            args = {"sku": r['מק"ט'], "qty": int(r["כמות להזמנה"]), "reason": r["נימוק מלא"]}
+            res = execute_approved({"tool": "draft_purchase_request", "arguments": args})
+            (failed if "error" in res else made).append((args["sku"], res))
+        if made:
+            st.success(f"נוצרו {len(made)} טיוטות הזמנה: " + ", ".join(res.get("request_id", s) for s, res in made))
+        for sku, res in failed:
+            st.error(f"{sku}: הטיוטה לא נוצרה ({res['error']})")
+    if not has_tool:
+        st.caption("יצירת טיוטות תהיה זמינה כשהכלי draft_purchase_request ייכנס לקוד.")
+
+    st.markdown("#### פריט בפירוט")
+    items = get_stock()["items"]
+    names = {i["sku"]: i["name"] for i in items}
+    options = list(names)
+    first = df['מק"ט'].iloc[0] if not df.empty else options[0]
+    sku = st.selectbox("פריט", options, index=options.index(first), format_func=lambda s: f"{names[s]} ({s})")
+    p = inventory_policy(sku, service_level=level)
+    h = demand_history(sku, 90)
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        st.markdown(f"**ביקוש יומי, {len(h['qty'])} הימים האחרונים** (ממוצע {p['mean_daily']:g} ליום)")
+        st.line_chart(pd.DataFrame({"ביקוש יומי": h["qty"]}, index=pd.to_datetime(h["dates"])),
+                      color=CHART_BLUE, height=240, x_label="", y_label="יחידות")
+    with right:
+        st.markdown("**מלאי מול נקודת ההזמנה**")
+        st.bar_chart(pd.DataFrame({"יחידות": [p["position"], p["rop"], p["ss"]]},
+                                  index=["מלאי + בהזמנה", "נקודת הזמנה (ROP)", "מלאי ביטחון (SS)"]),
+                     horizontal=True, color=CHART_BLUE, height=240, x_label="", y_label="", sort=False)
+        if p["needs_reorder"]:
+            st.markdown(f"**צריך להזמין {p['recommended_qty']:,} יחידות.**")
+        else:
+            st.markdown("**אין צורך להזמין כרגע.**")
+        for w in p["warnings"]:
+            st.caption("⚠️ " + WARNING_REASONS.get(w, w))
+
+
+view = st.segmented_control("תצוגה", VIEWS, default=VIEWS[0], key="view", label_visibility="collapsed") or VIEWS[0]
+if view == VIEWS[1]:
+    render_reorder(level)
+    st.stop()
 
 client = config.make_client()
 ready = client is not None and model is not None

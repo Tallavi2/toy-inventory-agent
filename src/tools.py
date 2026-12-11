@@ -211,6 +211,27 @@ def inventory_policy(sku: str | None = None, service_level: float = 0.95, days: 
 
 # ---------- what the model sees ----------
 
+def demand_history(sku: str, days: int = 90) -> dict:
+    """Daily demand of one item, zero-filled, for the chart in the app. Not offered to the agent.
+
+    Same window rules as get_demand_stats: days 7..180, starting no earlier than the item's introduction.
+    """
+    d = _parse_days(days)
+    if isinstance(d, dict):
+        return d
+    items, _, demand = _load()
+    found = _resolve(items, sku)
+    if "error" in found:
+        return found
+    row = found["row"]
+    introduced = date.fromisoformat(row["introduced"])
+    series = _daily_series(demand, row["sku"], introduced, d)
+    first = max(TODAY - timedelta(days=d - 1), introduced)
+    return {"sku": row["sku"], "name": row["name"],
+            "dates": [(first + timedelta(days=i)).isoformat() for i in range(len(series))],
+            "qty": [int(x) for x in series]}
+
+
 FUNCTIONS = {
     "get_stock": get_stock,
     "get_demand_stats": get_demand_stats,
