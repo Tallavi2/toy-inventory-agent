@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>סוכן מלאי למחסן צעצועים | פרויקט מסכם, Vibe Coding</title>
+  <meta name="description" content="סוכן AI שעונה למנהל מחסן צעצועים מה צריך להזמין היום ובאיזו כמות. פרויקט מסכם בקורס Vibe Coding.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+
+  <!-- Styles from the Academic Project Page Template (credit in the footer) -->
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* Hebrew, right to left, on top of the template */
+    body, .title, .subtitle, .content, .button { font-family: 'Rubik', 'Segoe UI', sans-serif; }
+    body { direction: rtl; text-align: right; }
+    .has-text-centered { text-align: center !important; }
+    .content ul { margin-right: 1.5em; margin-left: 0; }
+    .publication-links { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1.2rem; }
+    .link-block a { margin: 0 !important; }
+    .button[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+    .note { background: #f1f5f9; border-radius: 12px; padding: .8rem 1.1rem; color: #475569; font-size: .95rem; }
+    .placeholder { border: 2px dashed #cbd5e1; border-radius: 16px; padding: 3rem 1rem; color: #64748b;
+                   background: #f8fafc; text-align: center; }
+    .video-frame { position: relative; padding-top: 56.25%; border-radius: 16px; overflow: hidden; }
+    .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .flow { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; align-items: center; margin: 1rem 0; }
+    .flow span.step { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 999px; padding: .4rem .9rem;
+                      font-weight: 500; }
+    .flow span.arrow { color: #94a3b8; }
+    table.tools td, table.tools th { vertical-align: top; }
+    code, .ltr { direction: ltr; unicode-bidi: isolate; }
+    #chart svg { width: 100%; height: auto; direction: ltr; }
+    .chosen-tag { background: #2563eb; color: #fff; border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; }
+  </style>
+</head>
+<body>
+<main>
+
+  <!-- ===== Title, team and links ===== -->
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop has-text-centered">
+        <h1 class="title is-1 publication-title">סוכן מלאי למחסן צעצועים</h1>
+        <p class="subtitle is-4">"מה צריך להזמין היום, ובאיזו כמות?"</p>
+        <!-- TODO (team): full names -->
+        <div class="is-size-5 publication-authors">
+          <span class="author-block"><a href="https://github.com/Tallavi2" target="_blank">טל</a></span> ·
+          <span class="author-block"><a href="https://github.com/Nitzan228" target="_blank">ניצן</a></span>
+        </div>
+        <div class="is-size-6 publication-authors">
+          <!-- TODO (team): confirm the institution -->
+          <span class="author-block">פרויקט מסכם בקורס Vibe Coding: תכנות בסיוע בינה מלאכותית · אוניברסיטת אריאל · תשפ"ז</span>
+        </div>
+
+        <div class="publication-links">
+          <span class="link-block">
+            <a href="https://toy-inventory-agent.streamlit.app" target="_blank" class="button is-normal is-rounded is-dark">▶ דמו חי</a>
+          </span>
+          <span class="link-block">
+            <a href="https://github.com/Tallavi2/toy-inventory-agent" target="_blank" class="button is-normal is-rounded is-dark">קוד ב-GitHub</a>
+          </span>
+          <span class="link-block">
+            <!-- TODO (team): link the report PDF, e.g. href="report.pdf", and remove aria-disabled -->
+            <a href="#" aria-disabled="true" class="button is-normal is-rounded is-dark">דוח (PDF), בקרוב</a>
+          </span>
+        </div>
+        <p class="note" style="margin-top:1.2rem">
+          האפליקציה רצה בשכבה החינמית של Streamlit Community Cloud. אחרי זמן בלי שימוש היא "נרדמת",
+          והטעינה הראשונה יכולה לקחת עשרות שניות. זו לא תקלה.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Demo video ===== -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">סרטון הדגמה</h2>
+      <!-- TODO (team): replace the placeholder with the video, e.g.
+           <div class="video-frame"><iframe src="https://www.youtube.com/embed/VIDEO_ID" allowfullscreen></iframe></div> -->
+      <div class="placeholder">כאן יוטמע סרטון ההדגמה (3–5 דקות): הסוכן פותר משימה מההתחלה ועד הסוף, ונקודות מרכזיות מהעבודה עם AI.</div>
+    </div>
+  </section>
+
+  <!-- ===== Problem and solution ===== -->
+  <section class="section hero is-light">
+    <div class="container is-max-desktop content">
+      <h2 class="title is-3">הבעיה והפתרון</h2>
+      <p><strong>המשתמש:</strong> מנהל/ת מחסן צעצועים. כל בוקר צריך להחליט אילו פריטים להזמין ובאיזו כמות.
+        הזמנה מאוחרת מדי גורמת לחוסר במלאי, והזמנה גדולה מדי קושרת כסף במלאי.</p>
+      <p><strong>הפתרון:</strong> סוכן AI שמנהל/ת המחסן שואל/ת אותו בעברית. הסוכן מפעיל כלים שמחשבים לכל פריט
+        מלאי ביטחון (SS), נקודת הזמנה (ROP) וכמות הזמנה כלכלית (EOQ). הוא מחזיר רשימת הזמנה מנומקת במספרים,
+        מסמן פריטים שההערכה עליהם לא אמינה, ויוצר טיוטת הזמנה <strong>רק אחרי שהמשתמש לוחץ "אשר"</strong>.</p>
+      <p><strong>הנתונים:</strong> סינתטיים, נוצרים בסקריפט עם seed קבוע: 40 צעצועים ו-180 ימי מכירות.
+        בנתונים הוכנסו בכוונה מקרים מיוחדים: קפיצה עונתית לפני חנוכה, פריט חדש עם 10 ימי היסטוריה, פריט בלי ביקוש,
+        מלאי נמוך שמכוסה בהזמנה שבדרך, ופריטים עם שמות דומים.</p>
+    </div>
+  </section>
+
+  <!-- ===== How it works ===== -->
+  <section class="section">
+    <div class="container is-max-desktop content">
+      <h2 class="title is-3">איך זה עובד</h2>
+      <div class="flow">
+        <span class="step">מנהל/ת המחסן</span><span class="arrow">←</span>
+        <span class="step">האפליקציה (Streamlit)</span><span class="arrow">←</span>
+        <span class="step">לולאת הסוכן</span><span class="arrow">⇄</span>
+        <span class="step">מודל השפה (Groq)</span><span class="arrow">⇄</span>
+        <span class="step">הכלים</span><span class="arrow">←</span>
+        <span class="step">הנתונים (CSV)</span>
+      </div>
+      <p>המודל רק מחליט איזה כלי להפעיל ועם אילו ארגומנטים. את כל החישובים עושה הקוד, כדי שהמספרים יהיו נכונים תמיד.
+        כל צעד של הסוכן גלוי באפליקציה: איזה כלי הופעל, עם מה, ומה הוא החזיר.</p>
+      <table class="table is-fullwidth tools">
+        <thead><tr><th>כלי</th><th>מקבל</th><th>מחזיר</th></tr></thead>
+        <tbody>
+          <tr><td><code>get_stock</code></td><td>מק"ט או חלק מהשם (לא חובה)</td><td>מלאי במחסן, מלאי בהזמנה ועלות החזקה שנתית</td></tr>
+          <tr><td><code>get_demand_stats</code></td><td>מק"ט, מספר ימים</td><td>ממוצע וסטיית תקן של הביקוש היומי</td></tr>
+          <tr><td><code>inventory_policy</code></td><td>מק"ט (לא חובה), רמת שירות</td><td>SS, ROP, EOQ, האם להזמין, כמות ואזהרות</td></tr>
+          <tr><td><code>draft_purchase_request</code></td><td>מק"ט, כמות, נימוק</td><td>טיוטת הזמנה. רץ רק אחרי אישור המשתמש</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Model comparison (numbers come from docs/results.json, written by eval/landing.py) ===== -->
+  <section class="section hero is-light">
+    <div class="container is-max-desktop content">
+      <h2 class="title is-3">השוואה בין מודלים</h2>
+      <p>כל מודל ענה על אותו סט של 33 שאלות (רגילות, מקרי קצה, ושאלות בלי תשובה או שדורשות הבהרה),
+        עם אותו system prompt ואותם כלים. כל ריצה מתחילה בשיחה חדשה, ונכונות התשובה נבדקת בקוד.
+        הגרף מציג את אחוז ההצלחה, והקו מציג את רווח וילסון 95%.</p>
+      <div id="chart"><div class="placeholder">התוצאות יתעדכנו כאן אחרי ההרצה המלאה של ההערכה.</div></div>
+      <div id="results-table"></div>
+      <p id="comparison"></p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container is-max-desktop content has-text-centered">
+    <p>
+      העמוד נבנה מתבנית <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>,
+      שמבוססת על עמוד הפרויקט <a href="https://nerfies.github.io" target="_blank">Nerfies</a>.
+      התבנית מופצת ברישיון <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International</a>.
+    </p>
+    <p>הנתונים בפרויקט סינתטיים.</p>
+  </div>
+</footer>
+
+<script>
+// Draws the comparison from results.json. Every number is copied from the evaluation summary (eval/landing.py).
+fetch("results.json").then(r => r.json()).then(data => {
+  if (!data.models || data.models.length === 0) return;
+  const W = 640, rowH = 56, left = 190, right = 40, top = 30;
+  const H = top + rowH * data.models.length + 30;
+  const x = v => left + v * (W - left - right);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="אחוז הצלחה לכל מודל עם רווח וילסון 95%">`;
+  for (let t = 0; t <= 1.0001; t += 0.25) {
+    svg += `<line x1="${x(t)}" y1="${top - 10}" x2="${x(t)}" y2="${H - 25}" stroke="#e2e8f0"/>`;
+    svg += `<text x="${x(t)}" y="${H - 8}" font-size="12" text-anchor="middle" fill="#64748b">${Math.round(t * 100)}%</text>`;
+  }
+  data.models.forEach((m, i) => {
+    const y = top + i * rowH + rowH / 2, chosen = m.model === data.chosen;
+    const color = chosen ? "#2563eb" : "#94a3b8";
+    svg += `<text x="${left - 10}" y="${y + 4}" font-size="13" text-anchor="end" fill="#1e293b">${m.model}</text>`;
+    if (m.p_hat !== null) {
+      svg += `<rect x="${x(0)}" y="${y - 12}" width="${x(m.p_hat) - x(0)}" height="24" rx="5" fill="${color}" opacity=".85"/>`;
+      svg += `<line x1="${x(m.lo)}" y1="${y}" x2="${x(m.hi)}" y2="${y}" stroke="#0f172a" stroke-width="2"/>`;
+      svg += `<line x1="${x(m.lo)}" y1="${y - 8}" x2="${x(m.lo)}" y2="${y + 8}" stroke="#0f172a" stroke-width="2"/>`;
+      svg += `<line x1="${x(m.hi)}" y1="${y - 8}" x2="${x(m.hi)}" y2="${y + 8}" stroke="#0f172a" stroke-width="2"/>`;
+    }
+  });
+  document.getElementById("chart").innerHTML = svg + "</svg>";
+
+  const kinds = [...new Set(data.models.flatMap(m => Object.keys(m.by_kind || {})))];
+  let html = `<table class="table is-fullwidth"><thead><tr><th>מודל</th><th>k/n</th><th>רווח וילסון 95%</th>` +
+             kinds.map(k => `<th>${k}</th>`).join("") + `</tr></thead><tbody>`;
+  data.models.forEach(m => {
+    html += `<tr><td class="ltr">${m.model} ${m.model === data.chosen ? '<span class="chosen-tag">נבחר</span>' : ""}</td>` +
+            `<td class="ltr">${m.k}/${m.n}</td><td class="ltr">[${m.lo.toFixed(2)}, ${m.hi.toFixed(2)}]</td>` +
+            kinds.map(k => `<td class="ltr">${m.by_kind[k] ? m.by_kind[k].k + "/" + m.by_kind[k].n : "—"}</td>`).join("") + `</tr>`;
+  });
+  document.getElementById("results-table").innerHTML = html + "</tbody></table>";
+  document.getElementById("comparison").textContent =
+    (data.comparison || "") + (data.checked_at ? ` (ההרצה: ${data.checked_at})` : "");
+}).catch(() => {});
+</script>
+</body>
+</html>
