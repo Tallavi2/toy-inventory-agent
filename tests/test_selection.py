@@ -86,3 +86,15 @@ def test_markdown_shows_the_date_the_evidence_and_the_filter():
     md = sel.to_markdown(rows, checked_at="2026-12-10", source="eval_full")
     assert "2026-12-10" in md and "eval_full" in md
     assert "| b |" in md and "נפסל" in md
+
+
+def test_each_member_with_her_own_key_gets_the_whole_daily_limit():
+    # review of PR #10: Tal and Nitzan each have a key, so nothing is split between them
+    assert sel.runs_per_member(1000, 2.0, members=2, keys=2) == 500
+    assert sel.runs_per_member(100, 2.0, members=2, keys=2) == 50  # cost score 5, not 4, after a cut to 100
+    assert sel.cost_score(sel.runs_per_member(100, 2.0, members=2, keys=2)) == 5
+
+
+def test_table_uses_the_number_of_keys():
+    rows = sel.selection_table([candidate("a", n_day=100)], MEASURED, members=2, keys=2)
+    assert rows[0]["runs_per_member"] == 50 and rows[0]["cost"] == 5

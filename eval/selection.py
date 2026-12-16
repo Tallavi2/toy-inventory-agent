@@ -43,9 +43,12 @@ def integration_score(kind: str) -> int:
     return INTEGRATION_SCORES[kind]
 
 
-def runs_per_member(n_day: int, r: float, members: int) -> int:
-    """floor(N_day / r) runs a day on the group's key, shared by the members."""
-    return math.floor(math.floor(n_day / r) / members)
+def runs_per_member(n_day: int, r: float, members: int, keys: int = 1) -> int:
+    """floor(N_day / r) runs a day per key, shared by the members (session 5 assumes one key per group).
+
+    The limit counts per account, so with a key for each member nobody shares: keys = members.
+    """
+    return math.floor(math.floor(n_day / r) * keys / members)
 
 
 def measured_from_summary(summary: dict) -> dict:
@@ -59,7 +62,7 @@ def measured_from_summary(summary: dict) -> dict:
 
 
 def selection_table(candidates: list[dict], measured: dict, members: int,
-                    weights: dict[str, float] | None = None) -> list[dict]:
+                    weights: dict[str, float] | None = None, keys: int = 1) -> list[dict]:
     """One row per candidate, best score first; candidates that fail the filter (or were not measured) last."""
     weights = WEIGHTS if weights is None else weights
     if not math.isclose(sum(weights.values()), 1.0):
@@ -72,7 +75,7 @@ def selection_table(candidates: list[dict], measured: dict, members: int,
                "runs_per_member": None, "measured": measured.get(c["model"]), "score": None}
         m = row["measured"]
         if m:
-            row["runs_per_member"] = runs_per_member(c["n_day"], m["r"], members)
+            row["runs_per_member"] = runs_per_member(c["n_day"], m["r"], members, keys)
             row["cost"] = cost_score(row["runs_per_member"])
             row["tool_calling"] = tool_calling_score(m["wilson_lo"])
             if row["passed"]:
@@ -102,7 +105,7 @@ def main() -> None:
     facts = json.loads(FACTS_FILE.read_text(encoding="utf-8"))
     source = Path(args.source)
     measured = measured_from_summary(json.loads(source.read_text(encoding="utf-8")))
-    rows = selection_table(facts["candidates"], measured, facts["members"], facts["weights"])
+    rows = selection_table(facts["candidates"], measured, facts["members"], facts["weights"], facts.get("keys", 1))
     md = to_markdown(rows, facts["checked_at"], source.stem)
     print(md)
     out = EVAL_DIR / "results" / f"selection_{source.stem}.md"

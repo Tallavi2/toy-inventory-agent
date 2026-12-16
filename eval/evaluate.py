@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -25,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from eval.model_check import NO_INFO_WORDS, _has_number, _number_forms, _run_with_retry
+from eval.model_check import _has_number, _number_forms, _run_with_retry
 from eval.stats import wilson
 from src.tools import FUNCTIONS, inventory_policy
 
@@ -45,6 +46,12 @@ FAILURE_LABELS = {  # the four failure classes in the guidelines, plus two that 
     "infra": "שגיאת ספק (לא נספר, מריצים שוב)",
 }
 INFRA_ERRORS = ("rate_limit", "provider_error")
+
+# "No information" needs a real disclaimer: "אין" alone also matches "אין בעיה" (review of PR #10).
+NO_INFO_PATTERN = re.compile(
+    r"אין(?:\s+\S+){0,2}?\s+(?:מידע|נתונים|תחזית|אפשרות|דרך|יכולת)"
+    r"|לא\s+(?:ניתן|אוכל|יכול|יכולה|זמין|זמינה|קיים|קיימת)|אינו\s+זמין|אינה\s+זמינה")
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
 # ---------- reading expectations ----------
@@ -110,7 +117,27 @@ def is_correct(question: dict, out: dict) -> tuple[bool, str | None]:
 
     if not _answer_ok(exp, answer):
         return False, "invented"
+    if exp.get("no_info") and not _numbers_grounded(answer, question.get("question", ""), trace):
+        return False, "invented"
     return True, None
+
+
+def _numbers_grounded(answer: str, question: str, trace: list[dict]) -> bool:
+    """Every number in the answer appears in the question or in a tool result (rounded forms allowed).
+
+    Used for questions without an answer in the data: a number from nowhere is an invented forecast.
+    """
+    known: set[str] = set(NUMBER.findall(question))
+    for t in trace:
+        text = json.dumps(t["result"], ensure_ascii=False)
+        known.update(NUMBER.findall(text))
+        for token in NUMBER.findall(text):
+            value = float(token.replace(",", "")) if token.count(".") <= 1 else None
+            if value is not None:
+                known.update(_number_forms(value))
+                if value <= 1:
+                    known.update(_number_forms(value * 100))  # 0.95 may be said as 95%
+    return all(n.replace(",", "") in known or n in known for n in NUMBER.findall(answer))
 
 
 def _answer_ok(exp: dict, answer: str) -> bool:
@@ -123,7 +150,7 @@ def _answer_ok(exp: dict, answer: str) -> bool:
         return False
     if "min_of" in exp and sum(s in answer for s in exp["min_of"]["any_of"]) < exp["min_of"]["min"]:
         return False
-    if exp.get("no_info") and not any(w in answer for w in NO_INFO_WORDS):
+    if exp.get("no_info") and not NO_INFO_PATTERN.search(answer):
         return False
     if "reorder_list" in exp:
         rows = inventory_policy(service_level=exp["reorder_list"])["to_order"]
@@ -182,19 +209,23 @@ def _done_pairs(path: Path) -> set[tuple[str, str]]:
 
 
 def run_eval(client: Any, models: list[str], questions: list[dict], path: Path, tpm: int = 8000,
-             limit_requests: int | None = None, sleep: Callable[[float], None] = time.sleep) -> int:
+             limit_requests: int | None = None, sleep: Callable[[float], None] = time.sleep,
+             rpm: int = 10) -> int:
     """Run every (model, question) pair not yet in `path`, one fresh conversation each. Returns runs done.
 
-    Stops before going over `limit_requests` (the provider's daily cap), so the rest can run tomorrow.
+    `limit_requests` is per model, because the provider's daily cap is per model: a model stops before going
+    over it, and its remaining questions run tomorrow. Between runs it waits long enough for both the
+    tokens-per-minute and the requests-per-minute limits (Groq free tier from 16.12.2026: 8K and 10).
     """
-    done, sent, ran = _done_pairs(path), 0, 0
+    done, ran = _done_pairs(path), 0
     path.parent.mkdir(parents=True, exist_ok=True)
     for model in models:
+        sent = 0
         for x in questions:
             if (model, x["id"]) in done:
                 continue
             if limit_requests is not None and sent >= limit_requests:
-                return ran
+                break
             result = _run_with_retry(x["question"], client, model, sleep)
             ok, failure = is_correct(x, result)
             used = result["tokens"]["prompt"] + result["tokens"]["completion"]
@@ -207,7 +238,7 @@ def run_eval(client: Any, models: list[str], questions: list[dict], path: Path, 
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             sent += result["requests"]
             ran += 1
-            sleep(max(3.0, 60 * used / tpm))  # spread this run's tokens over the per-minute limit
+            sleep(max(3.0, 60 * used / tpm, 60 * result["requests"] / rpm))  # stay under both per-minute limits
     return ran
 
 
@@ -296,7 +327,9 @@ def main() -> None:
     run.add_argument("--models", required=True, help="comma-separated model IDs")
     run.add_argument("--tag", default="full", help="name of the results file: eval/results/eval_<tag>.jsonl")
     run.add_argument("--tpm", type=int, default=8000, help="provider tokens-per-minute limit")
-    run.add_argument("--limit-requests", type=int, default=None, help="stop before this many requests")
+    run.add_argument("--rpm", type=int, default=10, help="provider requests-per-minute limit")
+    run.add_argument("--limit-requests", type=int, default=None,
+                     help="per model: stop before this many requests (the daily limit is per model)")
     run.add_argument("--allow-small", action="store_true", help="allow fewer than 30 questions (trial run)")
     summ = sub.add_parser("summary", help="k/n and Wilson from a results file")
     summ.add_argument("--tag", default="full")
@@ -318,9 +351,9 @@ def main() -> None:
         if client is None:
             raise SystemExit("BASE_URL or LLM_API_KEY is not set, or the key is not a real key.")
         models = [m.strip() for m in args.models.split(",") if m.strip()]
-        print(f"{len(questions)} questions × {len(models)} models ≈ "
-              f"{estimate_requests(len(questions), len(models))} requests (r ≈ 2). Compare with your daily limit.")
-        done = run_eval(client, models, questions, _runs_path(args.tag), args.tpm, args.limit_requests)
+        print(f"{len(questions)} questions ≈ {estimate_requests(len(questions), 1)} requests per model (r ≈ 2). "
+              "Each model has its own daily limit; compare with it.")
+        done = run_eval(client, models, questions, _runs_path(args.tag), args.tpm, args.limit_requests, rpm=args.rpm)
         print(f"Ran {done} questions. Results: {_runs_path(args.tag)}")
 
     path = _runs_path(args.tag)
