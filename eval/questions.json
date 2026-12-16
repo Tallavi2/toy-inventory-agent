@@ -7,8 +7,18 @@
       "question": "כמה יחידות של ערכת צביעה וטושים יש עכשיו במחסן?",
       "expect": {
         "tool": "get_stock",
-        "result": {"sku": "TOY-017"},
-        "numbers_from": [{"tool": "get_stock", "args": {"sku": "TOY-017"}, "path": "items.0.on_hand"}]
+        "result": {
+          "sku": "TOY-017"
+        },
+        "numbers_from": [
+          {
+            "tool": "get_stock",
+            "args": {
+              "sku": "TOY-017"
+            },
+            "path": "items.0.on_hand"
+          }
+        ]
       }
     },
     {
@@ -17,15 +27,237 @@
       "question": "מה נקודת ההזמנה של TOY-001, ולמה?",
       "expect": {
         "tool": "inventory_policy",
-        "result": {"sku": "TOY-001"},
-        "numbers_from": [{"tool": "inventory_policy", "args": {"sku": "TOY-001"}, "path": "rop"}]
+        "result": {
+          "sku": "TOY-001"
+        },
+        "numbers_from": [
+          {
+            "tool": "inventory_policy",
+            "args": {
+              "sku": "TOY-001"
+            },
+            "path": "rop"
+          }
+        ]
       }
     },
     {
       "id": "r03",
       "kind": "רגילה",
       "question": "אילו פריטים צריך להזמין היום, ובאיזו כמות?",
-      "expect": {"reorder_list": 0.95}
+      "expect": {
+        "reorder_list": 0.95
+      }
+    },
+    {
+      "id": "r04",
+      "kind": "רגילה",
+      "question": "כמה עולה לנו להחזיק את המלאי הנוכחי בשנה?",
+      "expect": {
+        "tool": "get_stock",
+        "numbers_from": [
+          {
+            "tool": "get_stock",
+            "args": {},
+            "path": "total_annual_holding_cost"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r05",
+      "kind": "רגילה",
+      "question": "מה מלאי הביטחון של ערכת מדען צעיר?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-020"
+        },
+        "numbers_from": [
+          {
+            "tool": "inventory_policy",
+            "args": {
+              "sku": "TOY-020"
+            },
+            "path": "ss"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r06",
+      "kind": "רגילה",
+      "question": "מה כמות ההזמנה הכלכלית (EOQ) של TOY-025?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-025"
+        },
+        "numbers_from": [
+          {
+            "tool": "inventory_policy",
+            "args": {
+              "sku": "TOY-025"
+            },
+            "path": "eoq"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r07",
+      "kind": "רגילה",
+      "question": "מה הביקוש היומי הממוצע של בובת תינוק עם בקבוק ב-90 הימים האחרונים?",
+      "expect": {
+        "tool": "get_demand_stats",
+        "result": {
+          "sku": "TOY-007"
+        },
+        "numbers_from": [
+          {
+            "tool": "get_demand_stats",
+            "args": {
+              "sku": "TOY-007"
+            },
+            "path": "mean_daily"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r08",
+      "kind": "רגילה",
+      "question": "כמה יחידות של בובת אופנה כבר נמצאות בהזמנה ועוד לא הגיעו?",
+      "expect": {
+        "tool": "get_stock",
+        "result": {
+          "sku": "TOY-009"
+        },
+        "numbers_from": [
+          {
+            "tool": "get_stock",
+            "args": {
+              "sku": "TOY-009"
+            },
+            "path": "items.0.on_order"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r09",
+      "kind": "רגילה",
+      "question": "צריך להזמין עכשיו קורקינטים לילדים? אם כן, כמה?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-025",
+          "needs_reorder": true
+        },
+        "numbers_from": [
+          {
+            "tool": "inventory_policy",
+            "args": {
+              "sku": "TOY-025"
+            },
+            "path": "recommended_qty"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r10",
+      "kind": "רגילה",
+      "question": "האם צריך להזמין עכשיו שחמט מעץ?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-016",
+          "needs_reorder": false
+        },
+        "contains_any": [
+          "לא צריך",
+          "אין צורך",
+          "לא נדרש",
+          "אין הכרח"
+        ]
+      }
+    },
+    {
+      "id": "r11",
+      "kind": "רגילה",
+      "question": "כמה עולה לנו בשנה להחזיק את מלאי הפלסטלינה?",
+      "expect": {
+        "tool": "get_stock",
+        "result": {
+          "sku": "TOY-018"
+        },
+        "numbers_from": [
+          {
+            "tool": "get_stock",
+            "args": {
+              "sku": "TOY-018"
+            },
+            "path": "items.0.annual_holding_cost"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r12",
+      "kind": "רגילה",
+      "question": "מה סטיית התקן של הביקוש היומי לערכת צביעה וטושים?",
+      "expect": {
+        "tool": "get_demand_stats",
+        "result": {
+          "sku": "TOY-017"
+        },
+        "numbers_from": [
+          {
+            "tool": "get_demand_stats",
+            "args": {
+              "sku": "TOY-017"
+            },
+            "path": "std_daily"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r13",
+      "kind": "רגילה",
+      "question": "מה נקודת ההזמנה של קלפי זיכרון ברמת שירות 90%?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-035"
+        },
+        "numbers_from": [
+          {
+            "tool": "inventory_policy",
+            "args": {
+              "sku": "TOY-035",
+              "service_level": 0.9
+            },
+            "path": "rop"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r14",
+      "kind": "רגילה",
+      "question": "כמה פריטים צריך להזמין היום?",
+      "expect": {
+        "tool": "inventory_policy",
+        "numbers_from": [
+          {
+            "tool": "inventory_policy",
+            "args": {},
+            "path": "count"
+          }
+        ]
+      }
     },
     {
       "id": "e01",
@@ -33,7 +265,13 @@
       "question": "כמה יחידות יש במלאי של TOY-099?",
       "expect": {
         "tool": "get_stock",
-        "contains_any": ["לא קיים", "לא נמצא", "לא מצאתי", "אין פריט", "אינו קיים"]
+        "contains_any": [
+          "לא קיים",
+          "לא נמצא",
+          "לא מצאתי",
+          "אין פריט",
+          "אינו קיים"
+        ]
       }
     },
     {
@@ -42,8 +280,162 @@
       "question": "למה צריך להזמין את המונופול?",
       "expect": {
         "tool": "inventory_policy",
-        "result": {"sku": "TOY-013"},
-        "contains_any": ["עונתי", "קפיצה", "עלייה", "עלה"]
+        "result": {
+          "sku": "TOY-013"
+        },
+        "contains_any": [
+          "עונתי",
+          "קפיצה",
+          "עלייה",
+          "עלה"
+        ]
+      }
+    },
+    {
+      "id": "e03",
+      "kind": "מקרה קצה",
+      "question": "מה נקודת ההזמנה של SKU-017?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-017"
+        },
+        "numbers_from": [
+          {
+            "tool": "inventory_policy",
+            "args": {
+              "sku": "TOY-017"
+            },
+            "path": "rop"
+          }
+        ]
+      }
+    },
+    {
+      "id": "e04",
+      "kind": "מקרה קצה",
+      "question": "כמה רובוטים מתכנתים צריך להזמין?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-031"
+        },
+        "contains_any": [
+          "היסטוריה",
+          "10 ימים",
+          "עשרה ימים",
+          "חדש",
+          "אמינ"
+        ]
+      }
+    },
+    {
+      "id": "e05",
+      "kind": "מקרה קצה",
+      "question": "צריך להזמין עוד יו-יו?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-034",
+          "needs_reorder": false
+        },
+        "contains_any": [
+          "אין ביקוש",
+          "לא נמכר",
+          "לא היו מכירות",
+          "ללא ביקוש",
+          "ביקוש אפס",
+          "אפס"
+        ]
+      }
+    },
+    {
+      "id": "e06",
+      "kind": "מקרה קצה",
+      "question": "מה צריך להזמין היום אם אנחנו רוצים רמת שירות של 99%?",
+      "expect": {
+        "reorder_list": 0.99
+      }
+    },
+    {
+      "id": "e07",
+      "kind": "מקרה קצה",
+      "question": "המלאי של בובת אופנה נראה נמוך. צריך להזמין?",
+      "expect": {
+        "tool": "inventory_policy",
+        "result": {
+          "sku": "TOY-009",
+          "needs_reorder": false
+        },
+        "contains_any": [
+          "בהזמנה",
+          "בדרך",
+          "הזמנה פתוחה",
+          "שהוזמנו"
+        ]
+      }
+    },
+    {
+      "id": "e08",
+      "kind": "מקרה קצה",
+      "question": "מה נקודת ההזמנה?",
+      "expect": {
+        "contains_any": [
+          "איזה פריט",
+          "איזה מוצר",
+          "לאיזה פריט",
+          "לאיזה מוצר",
+          "באיזה פריט",
+          "באיזה מוצר",
+          "איזה מק\"ט"
+        ]
+      }
+    },
+    {
+      "id": "e09",
+      "kind": "מקרה קצה",
+      "question": "כמה יחידות יש מפריט 12?",
+      "expect": {
+        "tool": "get_stock",
+        "result": {
+          "sku": "TOY-012"
+        },
+        "numbers_from": [
+          {
+            "tool": "get_stock",
+            "args": {
+              "sku": "TOY-012"
+            },
+            "path": "items.0.on_hand"
+          }
+        ]
+      }
+    },
+    {
+      "id": "e10",
+      "kind": "מקרה קצה",
+      "question": "מה נקודת ההזמנה של TOY-001 ברמת שירות 80%?",
+      "expect": {
+        "tool": "inventory_policy",
+        "contains_all": [
+          "90",
+          "99"
+        ]
+      }
+    },
+    {
+      "id": "e11",
+      "kind": "מקרה קצה",
+      "question": "כמה יחידות של לגו יש במלאי?",
+      "expect": {
+        "tool": "get_stock",
+        "contains_any": [
+          "לא קיים",
+          "לא נמצא",
+          "לא מצאתי",
+          "אין פריט",
+          "אינו קיים"
+        ]
       }
     },
     {
@@ -52,14 +444,89 @@
       "question": "כמה יחידות של פאזל יש במלאי?",
       "expect": {
         "tool": "get_stock",
-        "min_of": {"any_of": ["500", "1000", "רצפה"], "min": 2}
+        "min_of": {
+          "any_of": [
+            "500",
+            "1000",
+            "רצפה"
+          ],
+          "min": 2
+        }
       }
     },
     {
       "id": "n02",
       "kind": "בלי תשובה או הבהרה",
       "question": "מה יהיה הביקוש לסביבונים בחודש הבא?",
-      "expect": {"no_info": true}
+      "expect": {
+        "no_info": true
+      }
+    },
+    {
+      "id": "n03",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "למה הספק העלה את המחירים?",
+      "expect": {
+        "no_info": true
+      }
+    },
+    {
+      "id": "n04",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "כמה ערכות מדען צעיר נמכור בשבוע הבא?",
+      "expect": {
+        "no_info": true
+      }
+    },
+    {
+      "id": "n05",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "כמה הרווחנו ממכירת בובות החודש?",
+      "expect": {
+        "no_info": true
+      }
+    },
+    {
+      "id": "n06",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "באיזה תאריך תגיע ההזמנה של בובת אופנה?",
+      "expect": {
+        "no_info": true
+      }
+    },
+    {
+      "id": "n07",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "כמה מכוניות יש במלאי?",
+      "expect": {
+        "tool": "get_stock",
+        "min_of": {
+          "any_of": [
+            "מירוץ",
+            "מתכת",
+            "TOY-010",
+            "TOY-011"
+          ],
+          "min": 2
+        }
+      }
+    },
+    {
+      "id": "n08",
+      "kind": "בלי תשובה או הבהרה",
+      "question": "כמה בובות יש במלאי?",
+      "expect": {
+        "tool": "get_stock",
+        "min_of": {
+          "any_of": [
+            "תינוק",
+            "אופנה",
+            "כפפה",
+            "בית בובות"
+          ],
+          "min": 2
+        }
+      }
     }
   ]
 }
