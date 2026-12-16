@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -25,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from eval.model_check import NO_INFO_WORDS, _has_number, _number_forms, _run_with_retry
+from eval.model_check import _has_number, _number_forms, _run_with_retry
 from eval.stats import wilson
 from src.tools import FUNCTIONS, inventory_policy
 
@@ -45,6 +46,12 @@ FAILURE_LABELS = {  # the four failure classes in the guidelines, plus two that 
     "infra": "שגיאת ספק (לא נספר, מריצים שוב)",
 }
 INFRA_ERRORS = ("rate_limit", "provider_error")
+
+# "No information" needs a real disclaimer: "אין" alone also matches "אין בעיה" (review of PR #10).
+NO_INFO_PATTERN = re.compile(
+    r"אין(?:\s+\S+){0,2}?\s+(?:מידע|נתונים|תחזית|אפשרות|דרך|יכולת)"
+    r"|לא\s+(?:ניתן|אוכל|יכול|יכולה|זמין|זמינה|קיים|קיימת)|אינו\s+זמין|אינה\s+זמינה")
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
 # ---------- reading expectations ----------
@@ -110,7 +117,27 @@ def is_correct(question: dict, out: dict) -> tuple[bool, str | None]:
 
     if not _answer_ok(exp, answer):
         return False, "invented"
+    if exp.get("no_info") and not _numbers_grounded(answer, question.get("question", ""), trace):
+        return False, "invented"
     return True, None
+
+
+def _numbers_grounded(answer: str, question: str, trace: list[dict]) -> bool:
+    """Every number in the answer appears in the question or in a tool result (rounded forms allowed).
+
+    Used for questions without an answer in the data: a number from nowhere is an invented forecast.
+    """
+    known: set[str] = set(NUMBER.findall(question))
+    for t in trace:
+        text = json.dumps(t["result"], ensure_ascii=False)
+        known.update(NUMBER.findall(text))
+        for token in NUMBER.findall(text):
+            value = float(token.replace(",", "")) if token.count(".") <= 1 else None
+            if value is not None:
+                known.update(_number_forms(value))
+                if value <= 1:
+                    known.update(_number_forms(value * 100))  # 0.95 may be said as 95%
+    return all(n.replace(",", "") in known or n in known for n in NUMBER.findall(answer))
 
 
 def _answer_ok(exp: dict, answer: str) -> bool:
@@ -123,7 +150,7 @@ def _answer_ok(exp: dict, answer: str) -> bool:
         return False
     if "min_of" in exp and sum(s in answer for s in exp["min_of"]["any_of"]) < exp["min_of"]["min"]:
         return False
-    if exp.get("no_info") and not any(w in answer for w in NO_INFO_WORDS):
+    if exp.get("no_info") and not NO_INFO_PATTERN.search(answer):
         return False
     if "reorder_list" in exp:
         rows = inventory_policy(service_level=exp["reorder_list"])["to_order"]

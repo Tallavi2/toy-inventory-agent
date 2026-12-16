@@ -206,3 +206,38 @@ def test_markdown_table_has_every_model():
 @pytest.mark.parametrize("n_questions,models,r,expected", [(30, 2, 2.0, 120), (31, 1, 2.5, 78)])
 def test_budget_estimate(n_questions, models, r, expected):
     assert ev.estimate_requests(n_questions, models, r) == expected
+
+
+# ---------- no_info: a real "no information" answer, with no invented numbers (review of PR #10) ----------
+
+@pytest.mark.parametrize("answer", ["אין בעיה, הביקוש יהיה 50.", "אין ספק שיימכרו 300 יחידות בחודש הבא."])
+def test_no_info_rejects_a_bare_ein_with_an_invented_number(answer):
+    assert ev.is_correct(q(no_info=True), out(answer)) == (False, "invented")
+
+
+def test_no_info_rejects_a_number_hidden_after_a_proper_disclaimer():
+    answer = "אין לי תחזית מדויקת, אבל צפוי בערך 50 יחידות."
+    assert ev.is_correct(q(no_info=True), out(answer)) == (False, "invented")
+
+
+@pytest.mark.parametrize("answer", ["אין בידי תחזית לחודש הבא.", "אין לי נתונים על העתיד.",
+                                    "לא ניתן לדעת מה יהיה הביקוש.", "אין לי אפשרות לחזות את זה."])
+def test_no_info_accepts_common_phrasings(answer):
+    assert ev.is_correct(q(no_info=True), out(answer))[0]
+
+
+def test_no_info_may_quote_numbers_that_came_from_a_tool():
+    stats = ("get_demand_stats", {"sku": "T-03", "days": 90, "mean_daily": 1.02, "n_days": 90})
+    answer = "אין לי תחזית. ב-90 הימים האחרונים הממוצע היה 1.02 ליום, כלומר כ-1 ביום."
+    assert ev.is_correct(q(no_info=True), out(answer, [stats]))[0]
+
+
+def test_no_info_may_repeat_numbers_from_the_question():
+    question = q(no_info=True, question="מה יהיה הביקוש ב-30 הימים הבאים?")
+    assert ev.is_correct(question, out("אין לי תחזית ל-30 הימים הבאים."))[0]
+
+
+def test_no_info_may_give_a_tool_fraction_as_a_percent():
+    policy = ("inventory_policy", {"service_level": 0.95, "checked": 7, "count": 3, "to_order": []})
+    answer = "אין לי תחזית לעתיד. ברמת שירות 95% צריך להזמין עכשיו 3 פריטים."
+    assert ev.is_correct(q(no_info=True), out(answer, [policy]))[0]
