@@ -15,6 +15,7 @@ src/tools.py          ארבעת הכלים
 src/agent.py          לולאת הסוכן
 app.py                האפליקציה (Streamlit)
 eval/                 סט הבדיקה, קוד ההערכה ותוצאות כל ריצה
+notebooks/            מחברות Colab שמריצות את הקוד מול מודל אמיתי (המפתח נקרא מ-Secrets)
 tests/                טסטים (pytest), בלי קריאות ל-API
 CLAUDE.md             הנחיות לכלי ה-AI שעובדים על הקוד
 ```
@@ -26,6 +27,11 @@ pip install -r requirements.txt
 cp .env.example .env        # ממלאים BASE_URL, MODEL, LLM_API_KEY
 python data/generate.py     # יוצר את קבצי ה-CSV בתיקייה data/
 pytest                      # טסטים, בלי API
+python -m eval.model_check --models openai/gpt-oss-120b,qwen/qwen3.8-27b   # בדיקת tool calling ראשונה
+python -m eval.evaluate check                                              # בדיקת קובץ השאלות מול הנתונים
+python -m eval.evaluate run --models openai/gpt-oss-120b,qwen/qwen3.8-27b --tag full --limit-requests 90
+python -m eval.evaluate summary --tag full                                 # k/n ווילסון, לכל מודל ולכל סוג
+python -m eval.selection --from eval/results/summary_full.json             # טבלת הבחירה (סינון וציון משוקלל)
 streamlit run app.py
 ```
 

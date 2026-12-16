@@ -38,6 +38,21 @@ def _load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return items, stock, demand
 
 
+FINAL_LETTERS = str.maketrans("ךםןףץ", "כמנפצ")
+
+
+def _normalize_he(text: str) -> str:
+    """Lower-case, and Hebrew final letters as regular ones: "סביבון" and "סביבונים" share "סביבונ"."""
+    return text.lower().translate(FINAL_LETTERS)
+
+
+def _search_forms(query: str) -> set[str]:
+    """The query as typed, and with a Hebrew plural ending (ים / ות) cut from each long word."""
+    words = _normalize_he(query).split()
+    stems = [w[:-2] if len(w) >= 5 and w.endswith(("ימ", "ות")) else w for w in words]
+    return {" ".join(words), " ".join(stems)}
+
+
 def _resolve(items: pd.DataFrame, query: Any) -> dict:
     """Find one item: exact sku (case-insensitive), then sku number, then part of its name.
 
@@ -56,7 +71,8 @@ def _resolve(items: pd.DataFrame, query: Any) -> dict:
         by_number = items[items["sku"].str.replace(r"\D", "", regex=True).astype(int) == int(m.group(1))]
         if len(by_number) == 1:
             return {"row": by_number.iloc[0]}
-    by_name = items[items["name"].str.contains(q, case=False, regex=False)]
+    names = items["name"].map(_normalize_he)
+    by_name = items[names.map(lambda n: any(form in n for form in _search_forms(q)))]
     if len(by_name) == 1:
         return {"row": by_name.iloc[0]}
     if len(by_name) > 1:
@@ -251,6 +267,27 @@ def draft_purchase_request(sku: str, qty: int, reason: str) -> dict:
 
 
 # ---------- what the model sees ----------
+
+def demand_history(sku: str, days: int = 90) -> dict:
+    """Daily demand of one item, zero-filled, for the chart in the app. Not offered to the agent.
+
+    Same window rules as get_demand_stats: days 7..180, starting no earlier than the item's introduction.
+    """
+    d = _parse_days(days)
+    if isinstance(d, dict):
+        return d
+    items, _, demand = _load()
+    found = _resolve(items, sku)
+    if "error" in found:
+        return found
+    row = found["row"]
+    introduced = date.fromisoformat(row["introduced"])
+    series = _daily_series(demand, row["sku"], introduced, d)
+    first = max(TODAY - timedelta(days=d - 1), introduced)
+    return {"sku": row["sku"], "name": row["name"],
+            "dates": [(first + timedelta(days=i)).isoformat() for i in range(len(series))],
+            "qty": [int(x) for x in series]}
+
 
 FUNCTIONS = {
     "get_stock": get_stock,
