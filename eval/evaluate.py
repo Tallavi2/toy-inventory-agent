@@ -209,19 +209,23 @@ def _done_pairs(path: Path) -> set[tuple[str, str]]:
 
 
 def run_eval(client: Any, models: list[str], questions: list[dict], path: Path, tpm: int = 8000,
-             limit_requests: int | None = None, sleep: Callable[[float], None] = time.sleep) -> int:
+             limit_requests: int | None = None, sleep: Callable[[float], None] = time.sleep,
+             rpm: int = 10) -> int:
     """Run every (model, question) pair not yet in `path`, one fresh conversation each. Returns runs done.
 
-    Stops before going over `limit_requests` (the provider's daily cap), so the rest can run tomorrow.
+    `limit_requests` is per model, because the provider's daily cap is per model: a model stops before going
+    over it, and its remaining questions run tomorrow. Between runs it waits long enough for both the
+    tokens-per-minute and the requests-per-minute limits (Groq free tier from 16.12.2026: 8K and 10).
     """
-    done, sent, ran = _done_pairs(path), 0, 0
+    done, ran = _done_pairs(path), 0
     path.parent.mkdir(parents=True, exist_ok=True)
     for model in models:
+        sent = 0
         for x in questions:
             if (model, x["id"]) in done:
                 continue
             if limit_requests is not None and sent >= limit_requests:
-                return ran
+                break
             result = _run_with_retry(x["question"], client, model, sleep)
             ok, failure = is_correct(x, result)
             used = result["tokens"]["prompt"] + result["tokens"]["completion"]
@@ -234,7 +238,7 @@ def run_eval(client: Any, models: list[str], questions: list[dict], path: Path, 
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             sent += result["requests"]
             ran += 1
-            sleep(max(3.0, 60 * used / tpm))  # spread this run's tokens over the per-minute limit
+            sleep(max(3.0, 60 * used / tpm, 60 * result["requests"] / rpm))  # stay under both per-minute limits
     return ran
 
 
@@ -323,7 +327,9 @@ def main() -> None:
     run.add_argument("--models", required=True, help="comma-separated model IDs")
     run.add_argument("--tag", default="full", help="name of the results file: eval/results/eval_<tag>.jsonl")
     run.add_argument("--tpm", type=int, default=8000, help="provider tokens-per-minute limit")
-    run.add_argument("--limit-requests", type=int, default=None, help="stop before this many requests")
+    run.add_argument("--rpm", type=int, default=10, help="provider requests-per-minute limit")
+    run.add_argument("--limit-requests", type=int, default=None,
+                     help="per model: stop before this many requests (the daily limit is per model)")
     run.add_argument("--allow-small", action="store_true", help="allow fewer than 30 questions (trial run)")
     summ = sub.add_parser("summary", help="k/n and Wilson from a results file")
     summ.add_argument("--tag", default="full")
@@ -345,9 +351,9 @@ def main() -> None:
         if client is None:
             raise SystemExit("BASE_URL or LLM_API_KEY is not set, or the key is not a real key.")
         models = [m.strip() for m in args.models.split(",") if m.strip()]
-        print(f"{len(questions)} questions × {len(models)} models ≈ "
-              f"{estimate_requests(len(questions), len(models))} requests (r ≈ 2). Compare with your daily limit.")
-        done = run_eval(client, models, questions, _runs_path(args.tag), args.tpm, args.limit_requests)
+        print(f"{len(questions)} questions ≈ {estimate_requests(len(questions), 1)} requests per model (r ≈ 2). "
+              "Each model has its own daily limit; compare with it.")
+        done = run_eval(client, models, questions, _runs_path(args.tag), args.tpm, args.limit_requests, rpm=args.rpm)
         print(f"Ran {done} questions. Results: {_runs_path(args.tag)}")
 
     path = _runs_path(args.tag)

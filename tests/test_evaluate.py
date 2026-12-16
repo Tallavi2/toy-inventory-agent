@@ -241,3 +241,22 @@ def test_no_info_may_give_a_tool_fraction_as_a_percent():
     policy = ("inventory_policy", {"service_level": 0.95, "checked": 7, "count": 3, "to_order": []})
     answer = "אין לי תחזית לעתיד. ברמת שירות 95% צריך להזמין עכשיו 3 פריטים."
     assert ev.is_correct(q(no_info=True), out(answer, [policy]))[0]
+
+
+# ---------- Groq limits from 16.12.2026: 10 requests a minute, 100 a day, per model ----------
+
+def test_request_limit_counts_per_model(tmp_path):
+    # each model has its own daily quota, so the limit applies to each model separately
+    questions = [q("a", no_info=True), q("b", no_info=True), q("c", no_info=True)]
+    client = FakeClient([fake_reply("אין מידע.")] * 6)
+    done = ev.run_eval(client, ["m1", "m2"], questions, tmp_path / "runs.jsonl", limit_requests=2,
+                       sleep=lambda s: None)
+    assert done == 4  # two runs of one request each, per model
+
+
+def test_pacing_keeps_under_the_requests_per_minute_limit(tmp_path):
+    waits = []
+    stock_call = fake_reply(calls=[("c1", "get_stock", '{"sku": "T-01"}')])
+    client = FakeClient([stock_call, fake_reply("יש 5 יחידות.")])  # 2 requests, few tokens
+    ev.run_eval(client, ["m"], [q("s", tool="get_stock")], tmp_path / "runs.jsonl", rpm=10, sleep=waits.append)
+    assert waits and waits[-1] >= 12  # 2 requests at 10 a minute: at least 12 seconds before the next run
