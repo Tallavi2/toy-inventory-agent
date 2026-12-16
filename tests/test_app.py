@@ -116,8 +116,7 @@ def test_write_action_waits_for_approval(with_client):
     at = click(run_app(), LABELS[0])
     assert any(b.label == "✅ אשר" for b in at.button)  # waiting, nothing written yet
     at = click(at, "✅ אשר")
-    # until draft_purchase_request is merged, approving explains that it is not available yet
-    assert any("תהיה זמינה" in i.value for i in at.info)
+    assert any("PR-0001" in s.value for s in at.success)  # approving writes the draft
 
 
 def test_rejecting_a_write_action_records_nothing(with_client):
