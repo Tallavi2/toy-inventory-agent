@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Draft purchase requests written by the app when run locally (draft_purchase_request)
+data/purchase_requests.csv
