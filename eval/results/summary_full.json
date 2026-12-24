@@ -1,19 +1,19 @@
 {
   "models": {
     "openai/gpt-oss-120b": {
-      "correct": 27,
-      "n": 32,
-      "p_hat": 0.844,
+      "correct": 28,
+      "n": 33,
+      "p_hat": 0.848,
       "wilson95": [
-        0.68,
+        0.69,
         0.93
       ],
       "by_kind": {
         "רגילה": {
-          "correct": 11,
-          "n": 13,
+          "correct": 12,
+          "n": 14,
           "wilson95": [
-            0.58,
+            0.6,
             0.96
           ]
         },
@@ -34,13 +34,13 @@
           ]
         }
       },
-      "not_run": 1,
+      "not_run": 0,
       "failures": {
         "no_tool_call": 2,
         "invented": 3
       },
-      "avg_requests": 1.97,
-      "avg_tokens": 2452
+      "avg_requests": 2.0,
+      "avg_tokens": 2521
     },
     "qwen/qwen3.8-27b": {
       "correct": 31,
