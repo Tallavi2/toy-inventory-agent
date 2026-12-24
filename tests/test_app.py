@@ -124,3 +124,17 @@ def test_rejecting_a_write_action_records_nothing(with_client):
     with_client([fake_reply(calls=[("c1", "draft_purchase_request", args)]), fake_reply("טיוטה לאישורך")])
     at = click(click(run_app(), LABELS[0]), "✖ בטל")
     assert any("בוטל" in i.value for i in at.info)
+
+
+def test_drafts_made_from_the_reorder_view_are_listed_below_the_button(with_client):
+    with_client([])
+    at = run_app()
+    at.segmented_control[0].set_value("📦 להזמנה היום").run()
+    assert not at.exception
+    assert not any("טיוטות שנוצרו" in m.value for m in at.markdown)  # nothing yet
+    at = click(at, next(b.label for b in at.button if b.label.startswith("📝 צור טיוטות הזמנה")))
+    assert "נוצרו 3 טיוטות הזמנה" in at.success[0].value
+    assert any("טיוטות שנוצרו (3)" in m.value for m in at.markdown)
+    drafts = at.dataframe[-1].value
+    assert list(drafts["מספר"]) == ["PR-0003", "PR-0002", "PR-0001"]
+    assert list(drafts["מק\"ט"]) == ["T-05", "T-02", "T-01"]

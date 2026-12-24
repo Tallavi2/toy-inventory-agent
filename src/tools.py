@@ -266,6 +266,20 @@ def draft_purchase_request(sku: str, qty: int, reason: str) -> dict:
     return {"request_id": request_id, "sku": official_sku, "qty": q, "status": "draft"}
 
 
+def list_purchase_requests() -> dict:
+    """The drafts written so far, newest first, for the app. Not offered to the agent."""
+    path = DATA_DIR / PURCHASE_FILE
+    if not path.exists():
+        return {"count": 0, "requests": []}
+    try:
+        with path.open(encoding="utf-8", newline="") as f:
+            rows = [dict(r, qty=int(r["qty"])) for r in csv.DictReader(f)]
+    except (OSError, ValueError, KeyError) as e:
+        return {"error": f"could not read the drafts: {e}"}
+    rows.reverse()
+    return {"count": len(rows), "requests": rows}
+
+
 # ---------- what the model sees ----------
 
 def demand_history(sku: str, days: int = 90) -> dict:

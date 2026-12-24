@@ -8,7 +8,7 @@ normal, boundary, missing/empty, invalid, business rule.
 import pandas as pd
 import pytest
 
-from src.tools import FUNCTIONS, WRITE_TOOLS, draft_purchase_request
+from src.tools import FUNCTIONS, WRITE_TOOLS, draft_purchase_request, list_purchase_requests
 
 COLUMNS = ["request_id", "created_at", "sku", "qty", "reason", "status"]
 
@@ -112,3 +112,17 @@ def test_draft_is_registered_as_a_write_tool(tiny_data):
     # the agent loop must not run it without the user's approval (spec 4.4 and 5.4)
     assert "draft_purchase_request" in FUNCTIONS
     assert "draft_purchase_request" in WRITE_TOOLS
+
+
+def test_list_drafts_is_empty_before_any_draft(tiny_data):
+    assert list_purchase_requests() == {"count": 0, "requests": []}
+
+
+def test_list_drafts_returns_what_was_written_newest_first(tiny_data):
+    draft_purchase_request("T-01", 10, "first")
+    draft_purchase_request("T-02", 5, "second")
+    out = list_purchase_requests()
+    assert out["count"] == 2
+    assert [r["request_id"] for r in out["requests"]] == ["PR-0002", "PR-0001"]
+    assert out["requests"][1] | {"created_at": None} == {"request_id": "PR-0001", "created_at": None, "sku": "T-01",
+                                                         "qty": 10, "reason": "first", "status": "draft"}
