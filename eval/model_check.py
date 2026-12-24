@@ -37,9 +37,15 @@ def _has_number(text: str, forms: set[str]) -> bool:
 
 
 def _number_forms(x: float) -> set[str]:
-    """Ways a model may write a number: 123.45, 123.5, 123, and with a thousands comma."""
-    forms = {f"{x:.2f}", f"{x:.1f}", str(round(x)), str(int(x))}
-    return forms | {f"{int(x):,}"}
+    """Ways a model may write a number: as the tool gave it (3.367), 123.45, 123.5, 123,
+    and each of these with a thousands comma (69,708.10)."""
+    exact = format(x, ".10g")
+    forms = {exact, f"{x:.2f}", f"{x:.1f}", str(round(x)), str(int(x))}
+    with_commas = {f"{x:,.2f}", f"{x:,.1f}", f"{int(x):,}"}
+    if "." in exact and "e" not in exact:
+        whole, frac = exact.split(".")
+        with_commas.add(f"{int(whole):,}.{frac}")
+    return forms | with_commas
 
 
 def _probes() -> list[dict]:
