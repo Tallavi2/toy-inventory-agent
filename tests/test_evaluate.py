@@ -81,6 +81,15 @@ def test_thousands_comma_with_decimals_counts():
     assert not ev.is_correct(question, out("69,708.90 ₪", [stock]))[0]
 
 
+def test_narrow_space_as_thousands_separator_counts():
+    # full run of 24.12, gpt-oss r04: "69\u202f708.1" (a narrow no-break space between the thousands)
+    question = q(tool="get_stock", numbers=[69708.1])
+    stock = ("get_stock", {"total_annual_holding_cost": 69708.1})
+    assert ev.is_correct(question, out("העלות היא 69\u202f708.1 ש\"ח", [stock])) == (True, None)
+    assert ev.is_correct(question, out("העלות היא 69\u00a0708.10 ש\"ח", [stock]))[0]
+    assert not ev.is_correct(question, out("העלות היא 69 708.1 ש\"ח", [stock]))[0]  # a plain space: two numbers
+
+
 def test_numbers_from_reads_the_expected_value_from_the_tool():
     question = q(tool="get_stock", result={"sku": "T-01"},
                  numbers_from=[{"tool": "get_stock", "args": {"sku": "T-01"}, "path": "items.0.on_hand"}])

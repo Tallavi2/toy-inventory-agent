@@ -52,6 +52,12 @@ NO_INFO_PATTERN = re.compile(
     r"אין(?:\s+\S+){0,2}?\s+(?:מידע|נתונים|תחזית|אפשרות|דרך|יכולת)"
     r"|לא\s+(?:ניתן|אוכל|יכול|יכולה|זמין|זמינה|קיים|קיימת)|אינו\s+זמין|אינה\s+זמינה")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# a no-break or narrow space between digit groups is a thousands separator ("69\u202f708.1" = 69,708.1)
+GROUP_SPACE = re.compile(r"(?<=\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))")
+
+
+def _normalize_numbers(text: str) -> str:
+    return GROUP_SPACE.sub(",", text)
 
 
 # ---------- reading expectations ----------
@@ -137,10 +143,11 @@ def _numbers_grounded(answer: str, question: str, trace: list[dict]) -> bool:
                 known.update(_number_forms(value))
                 if value <= 1:
                     known.update(_number_forms(value * 100))  # 0.95 may be said as 95%
-    return all(n.replace(",", "") in known or n in known for n in NUMBER.findall(answer))
+    return all(n.replace(",", "") in known or n in known for n in NUMBER.findall(_normalize_numbers(answer)))
 
 
 def _answer_ok(exp: dict, answer: str) -> bool:
+    answer = _normalize_numbers(answer)
     numbers = list(exp.get("numbers", [])) + [_resolve_numbers_from(s) for s in exp.get("numbers_from", [])]
     if not all(_has_number(answer, _number_forms(float(n))) for n in numbers):
         return False
