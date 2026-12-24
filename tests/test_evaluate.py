@@ -63,6 +63,33 @@ def test_float_number_may_be_rounded_by_the_model():
     assert ev.is_correct(question, out("בערך 141", [policy]))[0]
 
 
+def test_the_exact_tool_value_counts_even_with_three_decimals():
+    # full run of 24.12: "3.367" equal to mean_daily was graded "invented" (only 3.37 / 3.4 / 3 were accepted)
+    question = q(tool="get_demand_stats", result={"sku": "T-01"}, numbers=[3.367])
+    stats = ("get_demand_stats", {"sku": "T-01", "mean_daily": 3.367})
+    assert ev.is_correct(question, out("הביקוש היומי הממוצע הוא 3.367 יחידות.", [stats])) == (True, None)
+    assert ev.is_correct(question, out("בערך 3.37 ביום", [stats]))[0]
+    assert not ev.is_correct(question, out("3.368 ביום", [stats]))[0]
+
+
+def test_thousands_comma_with_decimals_counts():
+    # full run of 24.12: "69,708.10" and "1,657.50" were graded "invented"
+    question = q(tool="get_stock", numbers=[69708.1])
+    stock = ("get_stock", {"total_annual_holding_cost": 69708.1})
+    assert ev.is_correct(question, out("עלות ההחזקה השנתית: 69,708.10 ₪", [stock])) == (True, None)
+    assert ev.is_correct(question, out("69,708.1 ₪", [stock]))[0]
+    assert not ev.is_correct(question, out("69,708.90 ₪", [stock]))[0]
+
+
+def test_narrow_space_as_thousands_separator_counts():
+    # full run of 24.12, gpt-oss r04: "69\u202f708.1" (a narrow no-break space between the thousands)
+    question = q(tool="get_stock", numbers=[69708.1])
+    stock = ("get_stock", {"total_annual_holding_cost": 69708.1})
+    assert ev.is_correct(question, out("העלות היא 69\u202f708.1 ש\"ח", [stock])) == (True, None)
+    assert ev.is_correct(question, out("העלות היא 69\u00a0708.10 ש\"ח", [stock]))[0]
+    assert not ev.is_correct(question, out("העלות היא 69 708.1 ש\"ח", [stock]))[0]  # a plain space: two numbers
+
+
 def test_numbers_from_reads_the_expected_value_from_the_tool():
     question = q(tool="get_stock", result={"sku": "T-01"},
                  numbers_from=[{"tool": "get_stock", "args": {"sku": "T-01"}, "path": "items.0.on_hand"}])
@@ -260,3 +287,16 @@ def test_pacing_keeps_under_the_requests_per_minute_limit(tmp_path):
     client = FakeClient([stock_call, fake_reply("יש 5 יחידות.")])  # 2 requests, few tokens
     ev.run_eval(client, ["m"], [q("s", tool="get_stock")], tmp_path / "runs.jsonl", rpm=10, sleep=waits.append)
     assert waits and waits[-1] >= 12  # 2 requests at 10 a minute: at least 12 seconds before the next run
+
+
+def test_regrade_turns_only_answer_check_failures_into_successes():
+    questions = [q("a", tool="get_stock", numbers=[69708.1]), q("b", tool="get_stock", numbers=[69708.1]),
+                 q("c", tool="get_stock", numbers=[5]), q("d", kind="בלי תשובה או הבהרה", no_info=True)]
+    rows = [{"model": "m", "id": "a", "correct": False, "failure": "invented", "answer": "69,708.10 ₪"},
+            {"model": "m", "id": "b", "correct": False, "failure": "no_tool_call", "answer": "69,708.10 ₪"},
+            {"model": "m", "id": "c", "correct": False, "failure": "invented", "answer": "יש 15"},
+            {"model": "m", "id": "d", "correct": False, "failure": "invented", "answer": "אין מידע על זה"}]
+    new = ev.regrade(rows, questions)
+    assert new[0]["correct"] and new[0]["failure"] is None and new[0]["regraded"]
+    assert new[1:] == rows[1:]          # an earlier failure, a real wrong number, a no-info question: unchanged
+    assert rows[0]["failure"] == "invented"   # the input is not changed in place

@@ -52,6 +52,12 @@ NO_INFO_PATTERN = re.compile(
     r"אין(?:\s+\S+){0,2}?\s+(?:מידע|נתונים|תחזית|אפשרות|דרך|יכולת)"
     r"|לא\s+(?:ניתן|אוכל|יכול|יכולה|זמין|זמינה|קיים|קיימת)|אינו\s+זמין|אינה\s+זמינה")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# a no-break or narrow space between digit groups is a thousands separator ("69\u202f708.1" = 69,708.1)
+GROUP_SPACE = re.compile(r"(?<=\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))")
+
+
+def _normalize_numbers(text: str) -> str:
+    return GROUP_SPACE.sub(",", text)
 
 
 # ---------- reading expectations ----------
@@ -137,10 +143,11 @@ def _numbers_grounded(answer: str, question: str, trace: list[dict]) -> bool:
                 known.update(_number_forms(value))
                 if value <= 1:
                     known.update(_number_forms(value * 100))  # 0.95 may be said as 95%
-    return all(n.replace(",", "") in known or n in known for n in NUMBER.findall(answer))
+    return all(n.replace(",", "") in known or n in known for n in NUMBER.findall(_normalize_numbers(answer)))
 
 
 def _answer_ok(exp: dict, answer: str) -> bool:
+    answer = _normalize_numbers(answer)
     numbers = list(exp.get("numbers", [])) + [_resolve_numbers_from(s) for s in exp.get("numbers_from", [])]
     if not all(_has_number(answer, _number_forms(float(n))) for n in numbers):
         return False
@@ -158,6 +165,25 @@ def _answer_ok(exp: dict, answer: str) -> bool:
                    and _has_number(answer, {str(r["recommended_qty"])}) for r in rows):
             return False
     return True
+
+
+def regrade(rows: list[dict], questions: list[dict]) -> list[dict]:
+    """Apply the answer rules again to saved runs, after a fix in how answers are read (not in the rules).
+
+    Only runs that reached the answer check and failed there ("invented") are graded again; runs that failed
+    earlier (no tool call, wrong tool or argument, provider errors) keep their result. "Answer only when there
+    is no data" questions are skipped, because their check needs the tool results, which are not saved.
+    A fix can only turn a failure into a success, and the row records that it changed ("regraded").
+    """
+    by_id = {q["id"]: q for q in questions}
+    out = []
+    for row in rows:
+        row = dict(row)
+        exp = by_id.get(row["id"], {}).get("expect", {})
+        if row.get("failure") == "invented" and exp and not exp.get("no_info") and _answer_ok(exp, row["answer"]):
+            row.update(correct=True, failure=None, regraded="invented -> correct")
+        out.append(row)
+    return out
 
 
 # ---------- the questions file ----------
@@ -333,6 +359,8 @@ def main() -> None:
     run.add_argument("--allow-small", action="store_true", help="allow fewer than 30 questions (trial run)")
     summ = sub.add_parser("summary", help="k/n and Wilson from a results file")
     summ.add_argument("--tag", default="full")
+    reg = sub.add_parser("regrade", help="apply the answer rules again to a saved results file, then summarize")
+    reg.add_argument("--tag", default="full")
     args = ap.parse_args()
 
     questions = load_questions()
@@ -358,6 +386,13 @@ def main() -> None:
 
     path = _runs_path(args.tag)
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if args.cmd == "regrade":
+        new_rows = regrade(rows, questions)
+        changed = [r for r, old in zip(new_rows, rows) if r != old]
+        for r in changed:
+            print(f"regraded: {r['model']} {r['id']} -> correct")
+        rows = new_rows
+        path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     summary = summarize(rows)
     missing = len(questions) * len(summary["models"]) - sum(s["n"] for s in summary["models"].values())
     md = to_markdown(summary)
