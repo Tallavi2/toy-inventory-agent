@@ -76,6 +76,26 @@ VIEWS = ["💬 שיחה עם הסוכן", "📦 להזמנה היום"]
 CHART_BLUE = "#2F6BFF"
 
 
+def render_drafts() -> None:
+    """The drafts already written (purchase_requests.csv), so the user sees what the button did."""
+    drafts = tools.list_purchase_requests()
+    if "error" in drafts:
+        st.error(f"לא הצלחתי לקרוא את הטיוטות ({drafts['error']})")
+        return
+    if not drafts["count"]:
+        return
+    st.markdown(f"#### טיוטות שנוצרו ({drafts['count']})")
+    names = {i["sku"]: i["name"] for i in get_stock()["items"]}
+    df = pd.DataFrame([{"מספר": r["request_id"], 'מק"ט': r["sku"], "שם": names.get(r["sku"], ""),
+                        "כמות": r["qty"], "נוצרה": r["created_at"][:16].replace("T", " "), "נימוק": r["reason"]}
+                       for r in drafts["requests"]])
+    st.dataframe(df, hide_index=True, use_container_width=True)
+    st.download_button("⬇️ הורדת הטיוטות (CSV)", df.to_csv(index=False).encode("utf-8-sig"),
+                       file_name="purchase_requests.csv", mime="text/csv")
+    st.caption("טיוטה היא בקשת רכש שממתינה לאישור. שום דבר לא נשלח לספק. "
+               "באפליקציה החיה הקובץ מתאפס כשהשרת מופעל מחדש.")
+
+
 def render_reorder(level: float) -> None:
     """Stage 2: today's orders as a table with checkboxes, an item chart and the drafts button (spec 7)."""
     df = reorder_table(inventory_policy(service_level=level))
@@ -104,6 +124,7 @@ def render_reorder(level: float) -> None:
             st.error(f"{sku}: הטיוטה לא נוצרה ({res['error']})")
     if not has_tool:
         st.caption("יצירת טיוטות תהיה זמינה כשהכלי draft_purchase_request ייכנס לקוד.")
+    render_drafts()
 
     st.markdown("#### פריט בפירוט")
     items = get_stock()["items"]
