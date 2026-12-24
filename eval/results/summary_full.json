@@ -1,0 +1,88 @@
+{
+  "models": {
+    "openai/gpt-oss-120b": {
+      "correct": 27,
+      "n": 32,
+      "p_hat": 0.844,
+      "wilson95": [
+        0.68,
+        0.93
+      ],
+      "by_kind": {
+        "רגילה": {
+          "correct": 11,
+          "n": 13,
+          "wilson95": [
+            0.58,
+            0.96
+          ]
+        },
+        "מקרה קצה": {
+          "correct": 8,
+          "n": 11,
+          "wilson95": [
+            0.43,
+            0.9
+          ]
+        },
+        "בלי תשובה או הבהרה": {
+          "correct": 8,
+          "n": 8,
+          "wilson95": [
+            0.68,
+            1.0
+          ]
+        }
+      },
+      "not_run": 1,
+      "failures": {
+        "no_tool_call": 2,
+        "invented": 3
+      },
+      "avg_requests": 1.97,
+      "avg_tokens": 2452
+    },
+    "qwen/qwen3.8-27b": {
+      "correct": 31,
+      "n": 33,
+      "p_hat": 0.939,
+      "wilson95": [
+        0.8,
+        0.98
+      ],
+      "by_kind": {
+        "רגילה": {
+          "correct": 14,
+          "n": 14,
+          "wilson95": [
+            0.78,
+            1.0
+          ]
+        },
+        "מקרה קצה": {
+          "correct": 10,
+          "n": 11,
+          "wilson95": [
+            0.62,
+            0.98
+          ]
+        },
+        "בלי תשובה או הבהרה": {
+          "correct": 7,
+          "n": 8,
+          "wilson95": [
+            0.53,
+            0.98
+          ]
+        }
+      },
+      "not_run": 0,
+      "failures": {
+        "invented": 2
+      },
+      "avg_requests": 2.0,
+      "avg_tokens": 2966
+    }
+  },
+  "comparison": "openai/gpt-oss-120b מול qwen/qwen3.8-27b: הרווחים חופפים, ולכן בסט בגודל הזה אי אפשר לקבוע שמודל אחד טוב יותר. הבחירה נעשית לפי שאר הקריטריונים בטבלת הבחירה."
+}
