@@ -1,7 +1,7 @@
 """Tests for the display helpers (src/ui.py). Real tools on the fixture; no Streamlit, no API."""
 
 from src.tools import get_stock, inventory_policy
-from src.ui import history_for_agent, kpis, tables_from_trace, warnings_text
+from src.ui import THEME_CSS, history_for_agent, kpis, tables_from_trace, warnings_text
 
 
 def step(tool, result):
@@ -48,3 +48,12 @@ def test_kpis_from_the_tools():
     cards = kpis(inventory_policy(), get_stock())
     assert [c["num"] for c in cards] == ["3", "1", "301", "1,600 ₪"]  # T-05 has the only warning
     assert "95%" in cards[0]["sub"]
+
+
+def test_markdown_in_answers_is_right_to_left_with_bullets_on_the_right():
+    # live app, 26.12.2026: bulleted lists in answers showed left to right, bullets on the left
+    css = THEME_CSS
+    assert '[data-testid="stMarkdownContainer"]' in css
+    rule = css[css.index('[data-testid="stMarkdownContainer"]'):].split("}")[0]
+    assert "direction: rtl" in rule and "text-align: right" in rule
+    assert "padding-inline-start" in css

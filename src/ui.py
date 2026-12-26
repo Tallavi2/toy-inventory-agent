@@ -58,6 +58,12 @@ THEME_CSS = """
   [data-testid="stHeader"] { background: transparent; }
   code, pre, [data-testid="stJson"] { direction: ltr; text-align: left; font-family: ui-monospace, monospace; }
   [data-testid="stDataFrame"] { direction: rtl; }
+  /* answers: Streamlit aligns each element left, so lists showed left to right with bullets on the left */
+  [data-testid="stMarkdownContainer"] { direction: rtl; text-align: right; }
+  [data-testid="stMarkdownContainer"] :is(p, li, ul, ol, h1, h2, h3, h4, th, td, blockquote) {
+    direction: rtl !important; text-align: right !important; }
+  [data-testid="stMarkdownContainer"] :is(ul, ol) { padding-left: 0; padding-inline-start: 1.4em; }
+  [data-testid="stMarkdownContainer"] table { direction: rtl; }
   /* charts lay out their own axes; right-to-left text direction clips the axis labels */
   [data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"] { direction: ltr; }
 

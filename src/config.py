@@ -29,7 +29,7 @@ def make_client():
     base_url, key = os.getenv("BASE_URL"), os.getenv("LLM_API_KEY")
     if not base_url or not key or key_problem():
         return None
-    return OpenAI(base_url=base_url, api_key=key.strip(), max_retries=1, timeout=60)
+    return OpenAI(base_url=base_url, api_key=key.strip(), max_retries=3, timeout=60)  # retries wait the provider's retry-after on a 429
 
 
 def key_problem() -> str | None:
