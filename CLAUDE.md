@@ -5,7 +5,7 @@ The spec is `docs/spec.md`. Read it before writing code; if the code must differ
 
 ## Stack
 - Python 3.11, type hints on every function.
-- `openai` client against an OpenAI-compatible provider (`BASE_URL`, `MODEL`, `LLM_API_KEY` from env). Switching provider = config only, never code.
+- `openai` client against an OpenAI-compatible provider (`BASE_URL`, `MODELS` (or a single `MODEL`), `LLM_API_KEY` from env). Switching provider = config only, never code.
 - Streamlit for the UI, pandas for data, pytest for tests, ruff for lint.
 
 ## Do

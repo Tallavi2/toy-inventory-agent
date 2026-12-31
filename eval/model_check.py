@@ -152,8 +152,8 @@ def main() -> None:
     print_summary(results)
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    path = RESULTS_DIR / f"model_check_{datetime.now():%Y-%m-%d_%H%M}.json"
-    path.write_text(json.dumps({"checked_at": datetime.now().isoformat(timespec="minutes"), "results": results},
+    path = RESULTS_DIR / f"model_check_{datetime.now().astimezone():%Y-%m-%d_%H%M}.json"
+    path.write_text(json.dumps({"checked_at": datetime.now().astimezone().isoformat(timespec="minutes"), "results": results},
                                ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nSaved: {path}")
 

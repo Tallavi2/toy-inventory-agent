@@ -259,7 +259,7 @@ def run_eval(client: Any, models: list[str], questions: list[dict], path: Path, 
                    "failure": failure, "requests": result["requests"], "tokens": used,
                    "max_prompt_tokens": result["tokens"]["max_prompt"],
                    "tools": [t["tool"] for t in result["trace"]], "answer": (result["answer"] or "")[:800],
-                   "ran_at": datetime.now().isoformat(timespec="seconds")}
+                   "ran_at": datetime.now().astimezone().isoformat(timespec="seconds")}
             with path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             sent += result["requests"]

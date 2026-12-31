@@ -8,8 +8,9 @@
 
 - **האפליקציה (דמו חי):** https://toy-inventory-agent.streamlit.app
   האפליקציה רצה בשכבה החינמית של Streamlit Community Cloud, ו"נרדמת" אחרי זמן בלי שימוש. הטעינה הראשונה יכולה לקחת עשרות שניות.
-- **עמוד הנחיתה:** יתווסף.
-- **הדוח (PDF):** יתווסף.
+- **עמוד הנחיתה:** https://tallavi2.github.io/toy-inventory-agent/ (כולל סרטון ההדגמה)
+- **הדוח (PDF):** [`docs/report.pdf`](docs/report.pdf)
+- **המצגת (PDF):** [`docs/deck.pdf`](docs/deck.pdf)
 
 ## מה יש באפליקציה
 

@@ -26,7 +26,7 @@
     .placeholder { border: 2px dashed #cbd5e1; border-radius: 16px; padding: 3rem 1rem; color: #64748b;
                    background: #f8fafc; text-align: center; }
     .video-frame { position: relative; padding-top: 56.25%; border-radius: 16px; overflow: hidden; }
-    .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .video-frame iframe, .video-frame video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #1D2445; }
     .flow { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; align-items: center; margin: 1rem 0; }
     .flow span.step { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 999px; padding: .4rem .9rem;
                       font-weight: 500; }
@@ -62,8 +62,10 @@
             <a href="https://github.com/Tallavi2/toy-inventory-agent" target="_blank" class="button is-normal is-rounded is-dark">קוד ב-GitHub</a>
           </span>
           <span class="link-block">
-            <!-- TODO (team): link the report PDF, e.g. href="report.pdf", and remove aria-disabled -->
-            <a href="#" aria-disabled="true" class="button is-normal is-rounded is-dark">דוח (PDF), בקרוב</a>
+            <a href="report.pdf" target="_blank" class="button is-normal is-rounded is-dark">דוח (PDF)</a>
+          </span>
+          <span class="link-block">
+            <a href="deck.pdf" target="_blank" class="button is-normal is-rounded is-dark">מצגת (PDF)</a>
           </span>
         </div>
         <p class="note" style="margin-top:1.2rem">
@@ -78,9 +80,13 @@
   <section class="section">
     <div class="container is-max-desktop">
       <h2 class="title is-3">סרטון הדגמה</h2>
-      <!-- TODO (team): replace the placeholder with the video, e.g.
-           <div class="video-frame"><iframe src="https://www.youtube.com/embed/VIDEO_ID" allowfullscreen></iframe></div> -->
-      <div class="placeholder">כאן יוטמע סרטון ההדגמה (3–5 דקות): הסוכן פותר משימה מההתחלה ועד הסוף, ונקודות מרכזיות מהעבודה עם AI.</div>
+      <div class="video-frame">
+        <video controls preload="metadata" poster="demo-poster.jpg">
+          <source src="demo.mp4" type="video/mp4">
+          הדפדפן לא מציג וידאו. אפשר <a href="demo.mp4">להוריד את הסרטון</a>.
+        </video>
+      </div>
+      <p class="note" style="margin-top:.8rem">3:18 דקות, בלי קול: הכתוביות מסבירות כל שלב.</p>
     </div>
   </section>
 
